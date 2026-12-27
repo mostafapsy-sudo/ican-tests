@@ -180,6 +180,7 @@
     </style>
     <!-- تحميل مكتبة SheetJS لإنشاء ملف Excel -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<script src="../send.js"></script>
 </head>
 <body>
     <div class="container">
@@ -224,10 +225,11 @@
 
         <!-- قسم التحميل -->
         <div class="download-section">
-            <button class="btn-download" id="downloadBtn">⬇️ تحميل ملف Excel</button>
+            <button class="btn-download" id="sendBtn" style="background:#2980b9">📤 إرسال إلى المركز</button>
+            <button class="btn-download" id="downloadBtn" style="background:#7f8c8d;font-size:15px;padding:10px 22px">⬇️ تحميل ملف Excel (احتياطي)</button>
             <span id="downloadMessage" class="error-msg"></span>
         </div>
-        <footer>يجب الإجابة عن جميع البنود قبل تحميل الملف</footer>
+        <footer>يجب الإجابة عن جميع البنود قبل الإرسال أو تحميل الملف</footer>
     </div>
 
     <script>
@@ -446,7 +448,7 @@
         }
 
         // دالة التحقق من اكتمال البيانات وإنشاء الملف
-        document.getElementById('downloadBtn').addEventListener('click', function() {
+        function collect() {
             const messageSpan = document.getElementById('downloadMessage');
 
             messageSpan.textContent = '';
@@ -473,6 +475,21 @@
                 document.querySelector(`[data-qid="${missing[0]}"]`).scrollIntoView({ behavior: 'smooth', block: 'center' });
                 return;
             }
+
+            return { childName, childDob, childGender, childGrade, childSchool, caregiver, answers };
+        }
+
+        ICAN.raterField(document.getElementById('childName').parentElement, 'info-field');
+        ICAN.wire({
+            test: 'conners', button: document.getElementById('sendBtn'), container: document.querySelector('.container'),
+            say: t => { document.getElementById('downloadMessage').textContent = t; },
+            collect: () => { const d = collect(); return d && { child: { name: d.childName, gender: d.childGender, dob: d.childDob, school: d.childSchool, grade: d.childGrade, informant: d.caregiver }, answers: d.answers }; }
+        });
+
+        document.getElementById('downloadBtn').addEventListener('click', function() {
+            const d = collect(), messageSpan = document.getElementById('downloadMessage');
+            if (!d) return;
+            const { childName, childDob, childGender, childGrade, childSchool, caregiver, answers } = d;
 
             // إنشاء بيانات ملف Excel
             const wsData = [];

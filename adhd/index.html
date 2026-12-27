@@ -192,6 +192,7 @@
             }
         }
     </style>
+<script src="../send.js"></script>
 </head>
 <body>
 <div class="container">
@@ -228,7 +229,8 @@
     <!-- سيتم إضافة الأسئلة هنا عبر الجافاسكريبت -->
     <div id="questionsRoot"></div>
 
-    <button id="exportExcel">📎 تحميل النتائج (ملف Excel)</button>
+    <button id="sendBtn" type="button" style="margin:0 auto 12px;display:block;background:#2980b9;color:#fff;border:0;border-radius:40px;padding:14px 36px;font:inherit;font-size:18px;font-weight:bold;cursor:pointer">📤 إرسال إلى المركز</button>
+    <button id="exportExcel" style="background:#7f8c8d">📎 تحميل ملف Excel (احتياطي)</button>
     <div id="statusMsg" class="msg" style="display: none;"></div>
     <footer>التقييم: 0 = السلوك لا يحدث &nbsp;|&nbsp; 1 = يحدث أحياناً / متوسط &nbsp;|&nbsp; 2 = يحدث بشكل كبير</footer>
 </div>
@@ -365,7 +367,7 @@
     window.addEventListener("DOMContentLoaded", computeAge);
 
     // ========== تصدير Excel ==========
-    document.getElementById("exportExcel").addEventListener("click", function() {
+    function collect() {
         const childName = document.getElementById("childName").value.trim();
         const birthDate = document.getElementById("birthDate").value;
         const school = document.getElementById("school").value.trim();
@@ -403,6 +405,21 @@
             return;
         }
         
+        return { childName, birthDate, school, age, gender, answers };
+    }
+
+    ICAN.raterField(document.getElementById("childName").parentElement, "info-field");
+    ICAN.wire({
+        test: "adhd", button: document.getElementById("sendBtn"), container: document.querySelector(".container"),
+        say: t => showMessage(t, true),
+        collect: () => { const d = collect(); return d && { child: { name: d.childName, gender: d.gender, dob: d.birthDate, school: d.school }, answers: d.answers.map(a => parseInt(a.answer, 10)) }; }
+    });
+
+    document.getElementById("exportExcel").addEventListener("click", function() {
+        const d = collect();
+        if (!d) return;
+        const { childName, birthDate, school, age, gender, answers } = d;
+
         // إعداد بيانات Excel
         const sheetData = [];
         sheetData.push(["اسم الطفل", childName]);

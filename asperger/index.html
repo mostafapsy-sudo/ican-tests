@@ -104,6 +104,7 @@
     h1 { font-size: 20px; }
   }
 </style>
+<script src="../send.js"></script>
 </head>
 <body>
 <div class="container">
@@ -161,10 +162,12 @@
     <div class="result-box">
       <h2>✅ اكتملت الإجابات، شكرًا لك</h2>
       <p id="resultChildName"></p>
-      <p style="margin-top:12px;">اضغط «تحميل الملف» ثم أرسله إلى المركز، وسيقوم الأخصائي بتفسير النتائج.</p>
+      <p style="margin-top:12px;">اضغط «إرسال إلى المركز» لتصل الإجابات إلى الأخصائي.</p>
+      <p id="sendMsg" style="color:#c0392b;font-weight:bold;margin-top:10px"></p>
     </div>
     <div class="btn-row">
-      <button class="btn btn-success" onclick="exportToExcel()">📥 تحميل الملف</button>
+      <button class="btn btn-success" id="sendBtn" type="button">📤 إرسال إلى المركز</button>
+      <button class="btn btn-secondary" onclick="exportToExcel()">📥 ملف Excel (احتياطي)</button>
       <button class="btn btn-secondary" onclick="restart()">🔄 تقييم جديد</button>
     </div>
   </div>
@@ -275,7 +278,7 @@ function startQuestions() {
   const school = document.getElementById('school').value.trim();
   const grade = document.getElementById('grade').value.trim();
 
-  if (!name || !gender || !bd || !school || !grade) {
+  if (!name || !gender || !bd || !school || !grade || !document.getElementById('icanRater').value) {
     alert("⚠️ من فضلك املأ جميع البيانات الأساسية أولاً");
     return;
   }
@@ -460,6 +463,14 @@ function exportToExcel() {
 
   XLSX.writeFile(wb, fileName);
 }
+
+/* ============ الإرسال ============ */
+ICAN.raterField(document.getElementById('childName').parentElement, 'form-group');
+ICAN.wire({
+  test: 'asperger', button: document.getElementById('sendBtn'), container: document.querySelector('.container'),
+  say: t => { document.getElementById('sendMsg').textContent = t; },
+  collect: () => ({ child: { name: childInfo.name, gender: childInfo.gender, dob: childInfo.birthDate, school: childInfo.school, grade: childInfo.grade }, answers: QUESTIONS.map(q => answers[q.id]) })
+});
 
 /* ============ إعادة تعيين ============ */
 function restart() {

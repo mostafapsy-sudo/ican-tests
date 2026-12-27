@@ -359,6 +359,7 @@
       .nav-buttons .btn { font-size: 14px; padding: 10px 16px; min-width: 70px; }
     }
   </style>
+<script src="../send.js"></script>
 </head>
 <body>
 <div class="container" id="app">
@@ -445,9 +446,11 @@
     <div class="results-title">📊 نتائج التقييم</div>
     <div id="resultsContainer"></div>
     <div class="total-score" id="totalScore"></div>
+    <div id="sendMsg" style="text-align:center;color:#c0392b;font-weight:bold;margin:12px 0"></div>
+    <button id="sendBtn" type="button" style="margin:0 auto 12px;display:block;background:#2980b9;color:#fff;border:0;border-radius:40px;padding:14px 36px;font:inherit;font-size:18px;font-weight:bold;cursor:pointer">📤 إرسال إلى المركز</button>
     <div class="btn-group">
       <button class="btn btn-secondary" id="backToQuestionsBtn">🔙 العودة للأسئلة</button>
-      <button class="btn btn-success" id="exportExcelBtn">📊 تصدير إلى إكسل</button>
+      <button class="btn btn-success" id="exportExcelBtn">⬇️ ملف Excel (احتياطي)</button>
       <button class="btn btn-danger" id="resetResultsBtn">🗑️ إعادة تعيين</button>
     </div>
   </div>
@@ -988,6 +991,19 @@
     }
 
     init();
+
+    ICAN.raterField(childName.parentElement);
+    ICAN.wire({
+      test: 'cbrs', button: document.getElementById('sendBtn'), container: resultsArea.parentElement,
+      say: t => { document.getElementById('sendMsg').textContent = t; },
+      collect: () => {
+        const say = t => { document.getElementById('sendMsg').textContent = t; return null; };
+        if (!isChildDataComplete()) return say('⚠️ أكمل بيانات الطفل أعلى الصفحة');
+        if (getPendingIndices().length) return say('⚠️ توجد أسئلة لم تتم الإجابة عنها، اضغط «العودة للأسئلة»');
+        return { child: { name: childName.value, gender: childGender.value, dob: childBirth.value, school: childSchool.value, grade: childGrade.value }, answers: questions.map(q => responses[q.id]) };
+      },
+      done: () => localStorage.removeItem('cbrsFullData')
+    });
   })();
 </script>
 </body>
