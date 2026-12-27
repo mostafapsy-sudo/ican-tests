@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مقياس أسبرجر - قائمة تقدير السلوك لسون وجريسون</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh; padding: 20px; color: #333;
+  }
+  .container {
+    max-width: 900px; margin: 0 auto; background: #fff;
+    border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    padding: 30px;
+  }
+  h1 { text-align: center; color: #4a3f8f; margin-bottom: 8px; font-size: 26px; }
+  .subtitle { text-align: center; color: #777; margin-bottom: 24px; font-size: 14px; }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .form-group { margin-bottom: 16px; }
+  label { display: block; font-weight: 600; margin-bottom: 6px; color: #4a3f8f; }
+  input, select {
+    width: 100%; padding: 10px 12px; border: 2px solid #ddd;
+    border-radius: 8px; font-size: 15px; font-family: inherit;
+    transition: border 0.2s;
+  }
+  input:focus, select:focus { border-color: #667eea; outline: none; }
+  input[readonly] { background: #f0f0f0; }
+
+  .btn {
+    padding: 12px 28px; border: none; border-radius: 8px;
+    font-size: 16px; font-weight: 600; cursor: pointer;
+    transition: all 0.2s; font-family: inherit;
+  }
+  .btn-primary { background: #667eea; color: #fff; }
+  .btn-primary:hover { background: #5568d3; transform: translateY(-2px); }
+  .btn-success { background: #27ae60; color: #fff; }
+  .btn-success:hover { background: #219150; }
+  .btn-secondary { background: #95a5a6; color: #fff; }
+  .btn-secondary:hover { background: #7f8c8d; }
+  .btn-row { display: flex; gap: 12px; justify-content: center; margin-top: 24px; flex-wrap: wrap; }
+
+  /* Progress */
+  .progress-bar {
+    height: 10px; background: #e0e0e0; border-radius: 6px;
+    overflow: hidden; margin-bottom: 16px;
+  }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg,#667eea,#764ba2);
+    width: 0%; transition: width 0.3s;
+  }
+  .progress-text { text-align: center; color: #666; font-size: 14px; margin-bottom: 12px; }
+
+  /* Question card */
+  .section-title {
+    background: #4a3f8f; color: #fff; padding: 10px 16px;
+    border-radius: 8px; font-weight: 600; margin: 20px 0 12px;
+    font-size: 17px;
+  }
+  .sub-title {
+    background: #eef0ff; color: #4a3f8f; padding: 8px 14px;
+    border-radius: 6px; font-weight: 600; margin: 14px 0 10px;
+  }
+  .question-card {
+    background: #fafbff; border: 2px solid #e8eaf6;
+    border-radius: 10px; padding: 16px; margin-bottom: 12px;
+    transition: all 0.2s;
+  }
+  .question-card.answered { border-color: #27ae60; background: #f0fff5; }
+  .question-card.missing { border-color: #e74c3c; background: #fff5f5; }
+  .q-text { font-weight: 600; margin-bottom: 12px; line-height: 1.6; }
+
+  .options { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .option {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 10px 4px; border: 2px solid #ddd; border-radius: 8px;
+    cursor: pointer; transition: all 0.2s; background: #fff;
+  }
+  .option:hover { border-color: #667eea; background: #f5f7ff; }
+  .option input { display: none; }
+  .option .num { font-size: 20px; font-weight: bold; color: #4a3f8f; }
+  .option .desc { font-size: 11px; color: #666; text-align: center; margin-top: 2px; }
+  .option.selected {
+    background: #667eea; border-color: #667eea;
+  }
+  .option.selected .num, .option.selected .desc { color: #fff; }
+
+  /* Results */
+  .result-box {
+    background: #f0fff5; border: 3px solid #27ae60;
+    border-radius: 12px; padding: 24px; text-align: center;
+    margin-bottom: 20px;
+  }
+  .result-box h2 { color: #27ae60; margin-bottom: 10px; }
+  @media (max-width: 600px) {
+    .options { grid-template-columns: repeat(2, 1fr); }
+    .container { padding: 18px; }
+    h1 { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📋 مقياس أسبرجر</h1>
+  <p class="subtitle">قائمة تقدير السلوك لسون وجريسون لمتلازمة أسبرجر</p>
+
+  <!-- ============ الشاشة 1: البيانات الأساسية ============ -->
+  <div id="screen-info" class="screen active">
+    <div class="form-group">
+      <label>اسم الطفل *</label>
+      <input type="text" id="childName" placeholder="أدخل الاسم الكامل">
+    </div>
+    <div class="form-group">
+      <label>النوع *</label>
+      <select id="gender">
+        <option value="">-- اختر --</option>
+        <option value="ذكر">ذكر</option>
+        <option value="أنثى">أنثى</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>تاريخ الميلاد *</label>
+      <input type="date" id="birthDate">
+    </div>
+    <div class="form-group">
+      <label>السن (تلقائي)</label>
+      <input type="text" id="age" readonly placeholder="سيُحسب تلقائياً">
+    </div>
+    <div class="form-group">
+      <label>المدرسة *</label>
+      <input type="text" id="school" placeholder="اسم المدرسة">
+    </div>
+    <div class="form-group">
+      <label>الصف *</label>
+      <input type="text" id="grade" placeholder="الصف الدراسي">
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="startQuestions()">بدء الأسئلة ➡️</button>
+    </div>
+  </div>
+
+  <!-- ============ الشاشة 2: الأسئلة ============ -->
+  <div id="screen-questions" class="screen">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <p class="progress-text" id="progressText">0 / 58 سؤال تمت الإجابة</p>
+    <div id="questionsContainer"></div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="backToInfo()">⬅️ رجوع</button>
+      <button class="btn btn-success" onclick="finishTest()">إنهاء ✅</button>
+    </div>
+  </div>
+
+  <!-- ============ الشاشة 3: الانتهاء ============ -->
+  <div id="screen-result" class="screen">
+    <div class="result-box">
+      <h2>✅ اكتملت الإجابات، شكرًا لك</h2>
+      <p id="resultChildName"></p>
+      <p style="margin-top:12px;">اضغط «تحميل الملف» ثم أرسله إلى المركز، وسيقوم الأخصائي بتفسير النتائج.</p>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-success" onclick="exportToExcel()">📥 تحميل الملف</button>
+      <button class="btn btn-secondary" onclick="restart()">🔄 تقييم جديد</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   بيانات الأسئلة الـ 58 مقسمة حسب المجالات
+============================================================ */
+const QUESTIONS = [
+  // المجال الأول: السلوكي والاجتماعي - الجانب الاجتماعي (14)
+  { id: 1, domain: "السلوكي والاجتماعي", sub: "الجانب الاجتماعي", text: "الطفل لديه عدد قليل من الأصدقاء المفضلين" },
+  { id: 2, domain: "السلوكي والاجتماعي", sub: "الجانب الاجتماعي", text: "الطفل نادراً ما يلعب مع الأطفال الآخرين" },
+  { id: 3, domain: "السلوكي والاجتماعي", sub: "الجانب الاجتماعي", text: "نادراً ما يشارك الطفل في اللعب التخيلي" },
+  { id: 4, domain: "السلوكي والاجتماعي", sub: "الجانب الاجتماعي", text: "الطفل يميل للعب مع الدمى خاصته بطريقة متكررة" },
+  { id: 5, domain: "السلوكي والاجتماعي", sub: "الجانب الاجتماعي", text: "الطفل يتجنب الاتصال بالعين" },
+  { id: 6, domain: "السلوكي والاجتماعي", sub: "الجانب الاجتماعي", text: "استخدام محدود من تعابير الوجه ولغة الجسد لتسهيل الاتصال مع الآخرين" },
+  { id: 7, domain: "السلوكي والاجتماعي", sub: "الجانب الاجتماعي", text: "يتحكم الطفل في استمراره في اللعب مع الآخرين حتى لو أبدى الفشل" },
+  { id: 8, domain: "السلوكي والاجتماعي", sub: "الجانب الاجتماعي", text: "الطفل لديه صعوبة في التعامل مع التجمعات (الحشود)" },
+  { id: 9, domain: "السلوكي والاجتماعي", sub: "الجانب الاجتماعي", text: "الطفل لا يفهم وجهة نظر الآخرين أو يفهم أن الآخرين لديهم مشاعر وأفكار" },
+  { id: 10, domain: "السلوكي والاجتماعي", sub: "الجانب الاجتماعي", text: "يفتقر الطفل لفهم عواطف الآخرين" },
+  { id: 11, domain: "السلوكي والاجتماعي", sub: "الجانب الاجتماعي", text: "قد يجد الطفل صعوبة في التعبير عن عواطفه للآخرين بشكل مناسب" },
+  { id: 12, domain: "السلوكي والاجتماعي", sub: "الجانب الاجتماعي", text: "الطفل يفضل الأنشطة المنظمة أكثر من تلك غير المنظمة" },
+  { id: 13, domain: "السلوكي والاجتماعي", sub: "الجانب الاجتماعي", text: "يظهر الطفل عدم وعي لمكانة الآخرين الشخصية" },
+  { id: 14, domain: "السلوكي والاجتماعي", sub: "الجانب الاجتماعي", text: "الطفل لديه صعوبة تعلم قواعد اللعبة أو التفاعل مع الآخرين" },
+
+  // الجانب السلوكي (8)
+  { id: 15, domain: "السلوكي والاجتماعي", sub: "الجانب السلوكي", text: "يظهر الطفل مخاوف غير عادية" },
+  { id: 16, domain: "السلوكي والاجتماعي", sub: "الجانب السلوكي", text: "يظهر الطفل سلوكاً قهرياً مثل السلوك الطقوسي" },
+  { id: 17, domain: "السلوكي والاجتماعي", sub: "الجانب السلوكي", text: "لا يملك الطفل حلولاً وسطية في مشاكله أو بدائل أخرى" },
+  { id: 18, domain: "السلوكي والاجتماعي", sub: "الجانب السلوكي", text: "يظهر الطفل عادات أكل غير عادية" },
+  { id: 19, domain: "السلوكي والاجتماعي", sub: "الجانب السلوكي", text: "شارك الطفل في سلوكيات ذات الطابع الثابت المستمر (المواظب)" },
+  { id: 20, domain: "السلوكي والاجتماعي", sub: "الجانب السلوكي", text: "سلوك الطفل يتسم بالجمود (لديه صعوبة في التعامل مع التغيرات والأحوال)" },
+  { id: 21, domain: "السلوكي والاجتماعي", sub: "الجانب السلوكي", text: "يجب التعامل بنوع من الكمالية والمثالية فلا يمكنه أن يتسامح مع الأخطاء" },
+  { id: 22, domain: "السلوكي والاجتماعي", sub: "الجانب السلوكي", text: "يظهر الطفل القلق" },
+
+  // المجال الثاني: اللغة والكلام (22)
+  { id: 23, domain: "اللغة والكلام", sub: "", text: "يستخدم الطفل كلمات بطريقة غريبة" },
+  { id: 24, domain: "اللغة والكلام", sub: "", text: "لا يسأل الطفل عن معنى الكلمة" },
+  { id: 25, domain: "اللغة والكلام", sub: "", text: "لا يطلب الطفل المساعدة" },
+  { id: 26, domain: "اللغة والكلام", sub: "", text: "الطفل لا يعطي النكات ويجد صعوبة في فهم أسلوب المزاح أو الإغاظة مع الآخرين" },
+  { id: 27, domain: "اللغة والكلام", sub: "", text: "لا يبدأ الطفل في المحادثة" },
+  { id: 28, domain: "اللغة والكلام", sub: "", text: "الطفل لديه صعوبة في الحفاظ على المحادثة في شكل متبادل (الأخذ والعطاء)" },
+  { id: 29, domain: "اللغة والكلام", sub: "", text: "لا يسأل الطفل عن الآخرين" },
+  { id: 30, domain: "اللغة والكلام", sub: "", text: "يظهر الطفل أصوات مثل الكبار" },
+  { id: 31, domain: "اللغة والكلام", sub: "", text: "الطفل يقول ويسأل عن أشياء يحرج الآخرين بها" },
+  { id: 32, domain: "اللغة والكلام", sub: "", text: "يسأل الطفل أسئلة متكررة ذات طابع قهري وسواسي" },
+  { id: 33, domain: "اللغة والكلام", sub: "", text: "يشارك الطفل في الحديث ذات الطابع القهري الذي يدور حول مواضيع محددة" },
+  { id: 34, domain: "اللغة والكلام", sub: "", text: "الطفل لا يهتم بمواضيع الآخرين عندما لا يتعلق الأمر به" },
+  { id: 35, domain: "اللغة والكلام", sub: "", text: "الطفل لديه مفردات كثيرة تتكون أساساً من الأسماء والأفعال" },
+  { id: 36, domain: "اللغة والكلام", sub: "", text: "لا يستخدم الطفل لغة محادثة اجتماعية (محادثة تركز على الحقائق أو اهتمامات شخصية فقط)" },
+  { id: 37, domain: "اللغة والكلام", sub: "", text: "الطفل يخلط بين هو وهي" },
+  { id: 38, domain: "اللغة والكلام", sub: "", text: "يستخدم الطفل نغمة صوتية غير طبيعية" },
+  { id: 39, domain: "اللغة والكلام", sub: "", text: "يستخدم الطفل النصوص اللغوية المقتبسة عندما يتحدث (لغة تتكون من نصوص الأفلام - كتب - مشاهد تلفزيون)" },
+  { id: 40, domain: "اللغة والكلام", sub: "", text: "يفسر الطفل اللغة على المستوى الحرفي" },
+  { id: 41, domain: "اللغة والكلام", sub: "", text: "الطفل يغفل النقطة أو الفكرة الرئيسية للمحادثة" },
+  { id: 42, domain: "اللغة والكلام", sub: "", text: "يصر الطفل على الطقوس اللفظية (يكرر النصوص من الأفلام – الكتب)" },
+  { id: 43, domain: "اللغة والكلام", sub: "", text: "الطفل لا يتواصل إيمائياً" },
+  { id: 44, domain: "اللغة والكلام", sub: "", text: "الطفل لديه صعوبة في الحفاظ على موضوع المحادثة" },
+
+  // المجال المعرفي (7)
+  { id: 45, domain: "المعرفي", sub: "", text: "الطفل لديه صعوبة في فهم المفاهيم المجردة (مثل التخمين - الأمنيات - التسلسل الزمني)" },
+  { id: 46, domain: "المعرفي", sub: "", text: "يظهر الطفل مهارات ذاكرة قوية" },
+  { id: 47, domain: "المعرفي", sub: "", text: "الطفل لديه صعوبة في المهارات الحركية الدقيقة" },
+  { id: 48, domain: "المعرفي", sub: "", text: "يفسر الطفل سلوك الآخرين على المستوى الحرفي" },
+  { id: 49, domain: "المعرفي", sub: "", text: "الطفل لا يعمم التعلم من موقف إلى موقف آخر" },
+  { id: 50, domain: "المعرفي", sub: "", text: "يشتت انتباه الطفل بسهولة" },
+  { id: 51, domain: "المعرفي", sub: "", text: "الطفل يعاني من صعوبة الحفاظ على الاهتمام" },
+
+  // الجانب الحسي (7)
+  { id: 52, domain: "الحسي", sub: "", text: "يظهر الطفل حساسية غير عادية للضوضاء" },
+  { id: 53, domain: "الحسي", sub: "", text: "يظهر الطفل حساسية غير عادية للرائحة" },
+  { id: 54, domain: "الحسي", sub: "", text: "يظهر الطفل حساسية غير عادية للذوق" },
+  { id: 55, domain: "الحسي", sub: "", text: "يظهر الطفل حساسية غير عادية لقوام المواد (تماسكها)" },
+  { id: 56, domain: "الحسي", sub: "", text: "يظهر الطفل حساسية غير عادية للأشياء التي يلمسها" },
+  { id: 57, domain: "الحسي", sub: "", text: "يشارك الطفل في الحركات المتكررة أو النمطية" },
+  { id: 58, domain: "الحسي", sub: "", text: "يجد الطفل صعوبة في التناسق الحركي" }
+];
+
+const OPTIONS = [
+  { val: 1, label: "لا ينطبق" },
+  { val: 2, label: "بسيط" },
+  { val: 3, label: "متوسط" },
+  { val: 4, label: "كبير" }
+];
+
+let answers = {};   // { questionId: value }
+let childInfo = {};
+
+/* ============ حساب السن تلقائياً ============ */
+document.getElementById('birthDate').addEventListener('change', function() {
+  const bd = new Date(this.value);
+  if (isNaN(bd)) { document.getElementById('age').value = ''; return; }
+  const today = new Date();
+  let years = today.getFullYear() - bd.getFullYear();
+  let months = today.getMonth() - bd.getMonth();
+  if (months < 0 || (months === 0 && today.getDate() < bd.getDate())) {
+    years--; months += 12;
+  }
+  document.getElementById('age').value = `${years} سنة و ${months} شهر`;
+});
+
+/* ============ بدء الأسئلة ============ */
+function startQuestions() {
+  const name = document.getElementById('childName').value.trim();
+  const gender = document.getElementById('gender').value;
+  const bd = document.getElementById('birthDate').value;
+  const school = document.getElementById('school').value.trim();
+  const grade = document.getElementById('grade').value.trim();
+
+  if (!name || !gender || !bd || !school || !grade) {
+    alert("⚠️ من فضلك املأ جميع البيانات الأساسية أولاً");
+    return;
+  }
+
+  childInfo = {
+    name, gender, birthDate: bd,
+    age: document.getElementById('age').value,
+    school, grade
+  };
+
+  renderQuestions();
+  showScreen('screen-questions');
+}
+
+/* ============ رسم الأسئلة ============ */
+function renderQuestions() {
+  const container = document.getElementById('questionsContainer');
+  container.innerHTML = '';
+
+  let currentDomain = '';
+  let currentSub = '';
+
+  QUESTIONS.forEach(q => {
+    if (q.domain !== currentDomain) {
+      const dt = document.createElement('div');
+      dt.className = 'section-title';
+      dt.textContent = q.domain === 'السلوكي والاجتماعي'
+        ? 'المجال الأول: السلوكي والاجتماعي'
+        : (q.domain === 'اللغة والكلام' ? 'المجال الثاني: اللغة والكلام'
+        : (q.domain === 'المعرفي' ? 'المجال الثالث: المعرفي' : 'المجال الرابع: الجانب الحسي'));
+      container.appendChild(dt);
+      currentDomain = q.domain;
+      currentSub = '';
+    }
+
+    if (q.sub && q.sub !== currentSub) {
+      const st = document.createElement('div');
+      st.className = 'sub-title';
+      st.textContent = q.sub;
+      container.appendChild(st);
+      currentSub = q.sub;
+    }
+
+    const card = document.createElement('div');
+    card.className = 'question-card';
+    card.id = 'qcard-' + q.id;
+
+    const qText = document.createElement('div');
+    qText.className = 'q-text';
+    qText.textContent = `${q.id}. ${q.text}`;
+    card.appendChild(qText);
+
+    const opts = document.createElement('div');
+    opts.className = 'options';
+
+    OPTIONS.forEach(opt => {
+      const label = document.createElement('label');
+      label.className = 'option';
+      label.innerHTML = `
+        <input type="radio" name="q${q.id}" value="${opt.val}">
+        <span class="num">${opt.val}</span>
+        <span class="desc">${opt.label}</span>
+      `;
+      label.addEventListener('click', () => {
+        card.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+        label.classList.add('selected');
+        card.classList.remove('missing');
+        card.classList.add('answered');
+        answers[q.id] = opt.val;
+        updateProgress();
+      });
+      if (answers[q.id] === opt.val) { // استعادة الإجابة بعد الرجوع للبيانات
+        label.querySelector('input').checked = true;
+        label.classList.add('selected');
+        card.classList.add('answered');
+      }
+      opts.appendChild(label);
+    });
+
+    card.appendChild(opts);
+    container.appendChild(card);
+  });
+
+  updateProgress();
+}
+
+function updateProgress() {
+  const answered = Object.keys(answers).length;
+  const pct = (answered / QUESTIONS.length) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent = `${answered} / ${QUESTIONS.length} سؤال تمت الإجابة`;
+}
+
+/* ============ الرجوع ============ */
+function backToInfo() {
+  showScreen('screen-info');
+}
+
+/* ============ إنهاء الاختبار ============ */
+function finishTest() {
+  // التحقق من الإجابة على كل الأسئلة
+  const unanswered = [];
+  QUESTIONS.forEach(q => {
+    if (!answers[q.id]) {
+      unanswered.push(q.id);
+      document.getElementById('qcard-' + q.id).classList.add('missing');
+    }
+  });
+
+  if (unanswered.length > 0) {
+    alert(`⚠️ لم يتم الإجابة على ${unanswered.length} سؤال!\n\nالأرقام: ${unanswered.join('، ')}\n\nمن فضلك أجب على جميع الأسئلة أولاً.`);
+    // scroll إلى أول سؤال ناقص
+    document.getElementById('qcard-' + unanswered[0]).scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+
+  document.getElementById('resultChildName').textContent =
+    `الطفل: ${childInfo.name}  |  السن: ${childInfo.age}  |  المدرسة: ${childInfo.school}`;
+
+  showScreen('screen-result');
+}
+
+/* ============ تصدير Excel ============ */
+function exportToExcel() {
+  const wb = XLSX.utils.book_new();
+
+  // ---------- شيت 1: البيانات والنتيجة ----------
+  let total = 0;
+  const domainTotals = {};
+
+  QUESTIONS.forEach(q => {
+    total += answers[q.id];
+    if (!domainTotals[q.domain]) domainTotals[q.domain] = 0;
+    domainTotals[q.domain] += answers[q.id];
+  });
+
+  const summaryRows = [
+    ['مقياس أسبرجر - قائمة تقدير السلوك لسون وجريسون'],
+    [],
+    ['الاسم', childInfo.name],
+    ['النوع', childInfo.gender],
+    ['تاريخ الميلاد', childInfo.birthDate],
+    ['السن', childInfo.age],
+    ['المدرسة', childInfo.school],
+    ['الصف', childInfo.grade],
+    ['تاريخ التقييم', new Date().toLocaleDateString('ar-EG')],
+    [],
+    ['الإجمالي الكلي', total, 'من', QUESTIONS.length * 4],
+    [],
+    ['--- التفصيل حسب المجالات ---'],
+  ];
+  for (const d in domainTotals) {
+    summaryRows.push([d, domainTotals[d]]);
+  }
+
+  const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
+  wsSummary['!cols'] = [{ wch: 22 }, { wch: 25 }, { wch: 8 }, { wch: 10 }];
+  XLSX.utils.book_append_sheet(wb, wsSummary, 'النتيجة');
+
+  // ---------- شيت 2: كل الأسئلة والإجابات ----------
+  const detailRows = [
+    ['رقم السؤال', 'المجال', 'الجانب', 'السؤال', 'الدرجة (1-4)', 'الوصف']
+  ];
+  const descMap = { 1: 'لا ينطبق', 2: 'بسيط', 3: 'متوسط', 4: 'كبير' };
+
+  QUESTIONS.forEach(q => {
+    detailRows.push([
+      q.id, q.domain, q.sub || '-', q.text,
+      answers[q.id], descMap[answers[q.id]]
+    ]);
+  });
+
+  const wsDetail = XLSX.utils.aoa_to_sheet(detailRows);
+  wsDetail['!cols'] = [
+    { wch: 10 }, { wch: 20 }, { wch: 18 }, { wch: 60 }, { wch: 12 }, { wch: 12 }
+  ];
+  XLSX.utils.book_append_sheet(wb, wsDetail, 'الأسئلة والإجابات');
+
+  // اسم الملف: اسبرجر_اسم الطفل
+  const safeName = childInfo.name.replace(/[^\u0600-\u06FFa-zA-Z0-9\s]/g, '').trim().replace(/\s+/g, '_');
+  const fileName = `اسبرجر_${safeName}.xlsx`;
+
+  XLSX.writeFile(wb, fileName);
+}
+
+/* ============ إعادة تعيين ============ */
+function restart() {
+  if (!confirm('هل تريد بدء تقييم جديد؟ سيتم مسح كل البيانات الحالية.')) return;
+  answers = {};
+  childInfo = {};
+  document.querySelectorAll('input').forEach(i => {
+    if (i.type !== 'radio') i.value = '';
+  });
+  document.getElementById('gender').value = '';
+  showScreen('screen-info');
+}
+
+/* ============ تبديل الشاشات ============ */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>

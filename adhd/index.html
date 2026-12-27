@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>تقييم اضطراب نقص الانتباه وفرط الحركة</title>
+    <!-- SheetJS لإنشاء ملف Excel -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Tahoma', system-ui, sans-serif;
+        }
+        body {
+            background: #eef5ff;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            padding: 25px 30px;
+        }
+        h1 {
+            font-size: 1.8rem;
+            color: #1a4d8c;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+        .sub {
+            text-align: center;
+            color: #2c5a9e;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #cde3fc;
+            padding-bottom: 12px;
+        }
+        /* بيانات الطفل */
+        .info-panel {
+            background: #f0f6fe;
+            border-radius: 28px;
+            padding: 20px 25px;
+            margin-bottom: 35px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: space-between;
+        }
+        .info-field {
+            flex: 1;
+            min-width: 180px;
+        }
+        .info-field label {
+            display: block;
+            font-weight: 700;
+            color: #0a3a66;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+        }
+        .info-field input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #c2d6f0;
+            border-radius: 20px;
+            font-size: 1rem;
+            background: white;
+            transition: 0.2s;
+        }
+        .info-field input:focus {
+            outline: none;
+            border-color: #1a6bc3;
+            box-shadow: 0 0 0 2px rgba(26,107,195,0.2);
+        }
+        .info-field input[readonly] {
+            background: #e9f0f8;
+            cursor: default;
+        }
+        /* أقسام الأسئلة */
+        .section {
+            margin-bottom: 40px;
+            background: #ffffff;
+            border-radius: 28px;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.05);
+            border: 1px solid #e2edfc;
+            overflow: hidden;
+        }
+        .section-title {
+            background: #d9eaff;
+            padding: 14px 24px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #004080;
+            border-right: 8px solid #f7b32b;
+        }
+        .questions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+            gap: 12px;
+            padding: 20px;
+        }
+        .question-card {
+            background: #fefcf7;
+            border-radius: 20px;
+            padding: 12px 16px;
+            transition: 0.1s;
+            border: 1px solid #f0e5d2;
+        }
+        .question-text {
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #1f3a5f;
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+        .rating {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-start;
+            flex-wrap: wrap;
+        }
+        .rating label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: white;
+            padding: 6px 14px;
+            border-radius: 40px;
+            border: 1px solid #cbdbe6;
+            cursor: pointer;
+            transition: 0.15s;
+            font-size: 0.85rem;
+        }
+        .rating input {
+            margin: 0;
+            width: auto;
+            transform: scale(1);
+            accent-color: #f4a261;
+        }
+        .rating label:hover {
+            background: #fff1e0;
+            border-color: #f4a261;
+        }
+        button {
+            background: linear-gradient(135deg, #1f6392, #134b6e);
+            color: white;
+            border: none;
+            padding: 16px 24px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 60px;
+            cursor: pointer;
+            width: 100%;
+            margin: 20px 0 15px;
+            transition: 0.2s;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        button:hover {
+            background: linear-gradient(135deg, #0f4b6e, #0a3a55);
+            transform: scale(0.99);
+        }
+        .msg {
+            text-align: center;
+            background: #ffe9db;
+            padding: 12px;
+            border-radius: 50px;
+            color: #b45f06;
+            margin-top: 10px;
+            font-weight: 500;
+        }
+        footer {
+            font-size: 0.75rem;
+            text-align: center;
+            color: #7a8ea8;
+            margin-top: 30px;
+            border-top: 1px solid #dce5f0;
+            padding-top: 20px;
+        }
+        @media (max-width: 780px) {
+            .container {
+                padding: 18px;
+            }
+            .questions-grid {
+                grid-template-columns: 1fr;
+            }
+            .rating label {
+                padding: 4px 10px;
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>📋 تقييم اضطراب نقص الانتباه وفرط الحركة</h1>
+    <div class="sub">(ADHD) – مقياس سلوكي لولي الأمر</div>
+
+    <div class="info-panel">
+        <div class="info-field">
+            <label>👶 اسم الطفل</label>
+            <input type="text" id="childName" placeholder="مثال: يوسف">
+        </div>
+        <div class="info-field">
+            <label>📅 تاريخ الميلاد</label>
+            <input type="date" id="birthDate">
+        </div>
+        <div class="info-field">
+            <label>🚻 النوع</label>
+            <select id="gender" style="width:100%;padding:10px;font-size:1rem;border:1px solid #ccc;border-radius:12px;background:#fff;">
+                <option value="">-- اختر --</option>
+                <option value="ذكر">ذكر</option>
+                <option value="أنثى">أنثى</option>
+            </select>
+        </div>
+        <div class="info-field">
+            <label>🏫 المدرسة</label>
+            <input type="text" id="school" placeholder="اسم المدرسة">
+        </div>
+        <div class="info-field">
+            <label>🧒 العمر (سنة)</label>
+            <input type="text" id="age" readonly placeholder="سيظهر تلقائياً">
+        </div>
+    </div>
+
+    <!-- سيتم إضافة الأسئلة هنا عبر الجافاسكريبت -->
+    <div id="questionsRoot"></div>
+
+    <button id="exportExcel">📎 تحميل النتائج (ملف Excel)</button>
+    <div id="statusMsg" class="msg" style="display: none;"></div>
+    <footer>التقييم: 0 = السلوك لا يحدث &nbsp;|&nbsp; 1 = يحدث أحياناً / متوسط &nbsp;|&nbsp; 2 = يحدث بشكل كبير</footer>
+</div>
+
+<script>
+    // ------------------------- الأسئلة حسب المحاور -------------------------
+    const questionsData = {
+        hyperactivity: {
+            title: "⚡ المحور الأول: النشاط الزائد (فرط الحركة)",
+            items: [
+                "صوت مرتفع",
+                "حالة مستمرة للانطلاق",
+                "فرط فى الجري أو الوثب",
+                "يتململ و يتلوى فى مقعده",
+                "من السهل استثارته",
+                "ينزع الأشياء بقوة",
+                "الإفراط فى الحديث",
+                "لا يتحمل البقاء فى مقعده لفترة طويلة",
+                "دائم التناول للأشياء",
+                "عدم القدرة على اللعب برفق",
+                "يصدر حركات تعبر عن الضيق",
+                "كثير الحركة",
+                "يتلوى"
+            ]
+        },
+        impulsivity: {
+            title: "⚡ المحور الثاني: الاندفاعية",
+            items: [
+                "يتصرف قبل أن يفكر",
+                "ينتقل من نشاط لآخر قبل إتمام النشاط الأول",
+                "لا يمكنه الانتظار حتى ينتهى غيره من دوره",
+                "يجد صعوبة في انتظار دوره",
+                "التسرع فى الإجابة",
+                "مندفع",
+                "يقاطع حديث الآخرين",
+                "يتدخل فى شئون الآخرين (فضولى)",
+                "لا ينتظر صدور التعليمات",
+                "يفشل فى اتباع قواعد اللعب"
+            ]
+        },
+        inattention: {
+            title: "⚡ المحور الثالث: نقص الانتباه",
+            items: [
+                "تركيز ضعيف",
+                "يفشل فى إنهاء المهام",
+                "غير منظم",
+                "قدرته على التخطيط ضعيفة",
+                "شارد الذهن",
+                "غير منتبه",
+                "صعوبة اتباع التعليمات",
+                "مدى قصير للانتباه",
+                "يسهل تشتيت انتباهه",
+                "يجد صعوبة فى مواصلة الانتباه واستمراريته",
+                "يجد صعوبة فى الاستمرار فى مهمة ما",
+                "يجد صعوبة فى إتمام المهام",
+                "دائماً ما يضيع حاجاته الشخصية (أدواته)"
+            ]
+        }
+    };
+
+    // بناء قائمة الأسئلة المرقمة من 1 إلى 36 مع الاحتفاظ بالمحور
+    let allQuestions = [];
+    let globalId = 1;
+    for (let q of questionsData.hyperactivity.items) {
+        allQuestions.push({ id: globalId++, text: q, section: "hyperactivity" });
+    }
+    for (let q of questionsData.impulsivity.items) {
+        allQuestions.push({ id: globalId++, text: q, section: "impulsivity" });
+    }
+    for (let q of questionsData.inattention.items) {
+        allQuestions.push({ id: globalId++, text: q, section: "inattention" });
+    }
+
+    // عرض الأسئلة في الصفحة مقسمة حسب المحاور
+    function renderQuestions() {
+        const root = document.getElementById("questionsRoot");
+        root.innerHTML = "";
+        
+        const hyperItems = allQuestions.filter(q => q.section === "hyperactivity");
+        const impulsItems = allQuestions.filter(q => q.section === "impulsivity");
+        const inattItems = allQuestions.filter(q => q.section === "inattention");
+        
+        function buildSection(title, questionsArray) {
+            if (questionsArray.length === 0) return "";
+            let html = `<div class="section"><div class="section-title">${title}</div><div class="questions-grid">`;
+            for (let q of questionsArray) {
+                html += `
+                    <div class="question-card">
+                        <div class="question-text">${q.id}. ${q.text}</div>
+                        <div class="rating" data-qid="${q.id}">
+                            <label><input type="radio" name="q_${q.id}" value="0"> 0 (لا يحدث)</label>
+                            <label><input type="radio" name="q_${q.id}" value="1"> 1 (متوسط)</label>
+                            <label><input type="radio" name="q_${q.id}" value="2"> 2 (كبير)</label>
+                        </div>
+                    </div>
+                `;
+            }
+            html += `</div></div>`;
+            return html;
+        }
+        
+        root.innerHTML = buildSection(questionsData.hyperactivity.title, hyperItems) +
+                         buildSection(questionsData.impulsivity.title, impulsItems) +
+                         buildSection(questionsData.inattention.title, inattItems);
+    }
+    
+    renderQuestions();
+
+    // ========== حساب العمر ==========
+    const birthInput = document.getElementById("birthDate");
+    const ageField = document.getElementById("age");
+
+    function computeAge() {
+        const birthVal = birthInput.value;
+        if (!birthVal) {
+            ageField.value = "";
+            return;
+        }
+        const birthDate = new Date(birthVal);
+        const today = new Date();
+        let age = today.getFullYear() - birthDate.getFullYear();
+        const monthDiff = today.getMonth() - birthDate.getMonth();
+        if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+            age--;
+        }
+        ageField.value = (age >= 0) ? age + " سنة" : "";
+    }
+
+    // الاستماع لتغيير التاريخ فوراً
+    birthInput.addEventListener("change", computeAge);
+    birthInput.addEventListener("input", computeAge);  // للاستجابة الفورية عند الاختيار من التقويم
+
+    // حساب العمر عند تحميل الصفحة (إذا كان هناك تاريخ محدد مسبقاً)
+    window.addEventListener("DOMContentLoaded", computeAge);
+
+    // ========== تصدير Excel ==========
+    document.getElementById("exportExcel").addEventListener("click", function() {
+        const childName = document.getElementById("childName").value.trim();
+        const birthDate = document.getElementById("birthDate").value;
+        const school = document.getElementById("school").value.trim();
+        const age = ageField.value;
+        const gender = document.getElementById("gender").value;
+        
+        if (!childName) {
+            showMessage("⚠️ الرجاء إدخال اسم الطفل", true);
+            return;
+        }
+        if (!birthDate) {
+            showMessage("⚠️ الرجاء إدخال تاريخ الميلاد", true);
+            return;
+        }
+        if (!gender) {
+            showMessage("⚠️ الرجاء اختيار النوع", true);
+            return;
+        }
+        
+        // تجميع الإجابات
+        let answers = [];
+        let missing = [];
+        for (let i = 1; i <= allQuestions.length; i++) {
+            const selected = document.querySelector(`input[name="q_${i}"]:checked`);
+            if (!selected) {
+                missing.push(i);
+                answers.push({ qNumber: i, answer: null });
+            } else {
+                answers.push({ qNumber: i, answer: selected.value });
+            }
+        }
+        
+        if (missing.length > 0) {
+            showMessage(`❌ لم يتم الإجابة على الأسئلة التالية: ${missing.join(", ")}. الرجاء إكمال التقييم.`, true);
+            return;
+        }
+        
+        // إعداد بيانات Excel
+        const sheetData = [];
+        sheetData.push(["اسم الطفل", childName]);
+        sheetData.push(["النوع", gender]);
+        sheetData.push(["تاريخ الميلاد", birthDate]);
+        sheetData.push(["العمر", age]);
+        sheetData.push(["المدرسة", school]);
+        sheetData.push([]);
+        sheetData.push(["رقم السؤال", "نص السؤال", "التقييم (0-1-2)"]);
+        
+        for (let idx = 0; idx < allQuestions.length; idx++) {
+            const q = allQuestions[idx];
+            const answerObj = answers.find(a => a.qNumber === q.id);
+            const rating = answerObj ? answerObj.answer : "";
+            sheetData.push([q.id, q.text, rating]);
+        }
+        
+        const ws = XLSX.utils.aoa_to_sheet(sheetData);
+        ws['!cols'] = [{wch:10},{wch:55},{wch:12}];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "تقييم ADHD");
+        XLSX.writeFile(wb, `تقييم_${childName.replace(/\s/g, "_")}.xlsx`);
+        showMessage(`✅ تم التصدير بنجاح! الملف يحتوي على ${allQuestions.length} سؤالاً مع الإجابات.`, false);
+    });
+    
+    function showMessage(msg, isError) {
+        const msgDiv = document.getElementById("statusMsg");
+        msgDiv.textContent = msg;
+        msgDiv.style.display = "block";
+        msgDiv.style.backgroundColor = isError ? "#ffe1e1" : "#e0f7e8";
+        msgDiv.style.color = isError ? "#b13e3e" : "#1e6b3e";
+        setTimeout(() => {
+            msgDiv.style.display = "none";
+        }, 4000);
+    }
+</script>
+</body>
+</html>

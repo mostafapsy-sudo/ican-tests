@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مقياس كونرز لتقدير سلوك الطفل</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background: #f0f2f5;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1300px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        h2 {
+            color: #34495e;
+            border-right: 5px solid #3498db;
+            padding-right: 15px;
+            margin: 30px 0 20px;
+            font-size: 22px;
+        }
+        h3 {
+            color: #2980b9;
+            margin: 25px 0 15px;
+            font-size: 18px;
+            border-bottom: 2px solid #ecf0f1;
+            padding-bottom: 5px;
+        }
+        .child-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            background: #f9f9f9;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+        .info-field {
+            display: flex;
+            flex-direction: column;
+        }
+        .info-field label {
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #2c3e50;
+        }
+        .info-field input {
+            padding: 10px 12px;
+            border: 1px solid #bdc3c7;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: 0.2s;
+        }
+        .info-field input:focus {
+            border-color: #3498db;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(52,152,219,0.2);
+        }
+        .questions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(350px, 100%), 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .question-item {
+            background: #ffffff;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+            transition: 0.2s;
+        }
+        .question-item:hover {
+            border-color: #b0bec5;
+        }
+        .question-text {
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #2c3e50;
+            font-size: 15px;
+        }
+        .options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: space-between;
+        }
+        .option {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: #f8f9fa;
+            padding: 6px 12px;
+            border-radius: 25px;
+            border: 1px solid #dee2e6;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .option:hover {
+            background: #e9ecef;
+        }
+        .option input[type="radio"] {
+            margin-left: 5px;
+            cursor: pointer;
+        }
+        .download-section {
+            margin-top: 40px;
+            padding: 25px;
+            background: #ecf0f1;
+            border-radius: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+        .info-field select {
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            border: 1px solid #ced4da;
+            border-radius: 10px;
+            background: white;
+        }
+        .question-item.missing {
+            outline: 3px solid #e74c3c;
+        }
+        .btn-download {
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 14px 40px;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 4px 10px rgba(39,174,96,0.3);
+        }
+        .btn-download:hover {
+            background: #2ecc71;
+            transform: scale(1.02);
+        }
+        .error-msg {
+            color: #e74c3c;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        .category-title {
+            grid-column: 1 / -1;
+            color: #16a085;
+            font-size: 20px;
+            margin-top: 25px;
+            margin-bottom: 5px;
+            background: #e8f8f5;
+            padding: 8px 20px;
+            border-radius: 40px;
+        }
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #7f8c8d;
+        }
+    </style>
+    <!-- تحميل مكتبة SheetJS لإنشاء ملف Excel -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>📋 مقياس كونرز لتقدير سلوك الطفل (تقدير الوالدين)</h1>
+        <p style="text-align: center; color: #555; margin-bottom: 25px;">إعداد: د. عبد الرقيب البحيري</p>
+
+        <!-- نموذج بيانات الطفل -->
+        <div class="child-info">
+            <div class="info-field">
+                <label>👤 اسم الطفل</label>
+                <input type="text" id="childName" placeholder="أدخل الاسم الكامل">
+            </div>
+            <div class="info-field">
+                <label>📅 تاريخ الميلاد</label>
+                <input type="date" id="childDob">
+            </div>
+            <div class="info-field">
+                <label>🚻 النوع</label>
+                <select id="childGender">
+                    <option value="">-- اختر --</option>
+                    <option value="ذكر">ذكر</option>
+                    <option value="أنثى">أنثى</option>
+                </select>
+            </div>
+            <div class="info-field">
+                <label>📚 السنة الدراسية</label>
+                <input type="text" id="childGrade" placeholder="مثال: الصف الأول الابتدائي">
+            </div>
+            <div class="info-field">
+                <label>🏫 اسم المدرسة</label>
+                <input type="text" id="childSchool" placeholder="اسم المدرسة">
+            </div>
+            <div class="info-field">
+                <label>✍️ اسم المرافق (مقدم البيانات)</label>
+                <input type="text" id="caregiverName" placeholder="اسم ولي الأمر أو المربي">
+            </div>
+        </div>
+
+        <!-- الأسئلة -->
+        <h2>🗂️ قائمة المشكلات السلوكية</h2>
+        <div id="questionsContainer" class="questions-grid"></div>
+
+        <!-- قسم التحميل -->
+        <div class="download-section">
+            <button class="btn-download" id="downloadBtn">⬇️ تحميل ملف Excel</button>
+            <span id="downloadMessage" class="error-msg"></span>
+        </div>
+        <footer>يجب الإجابة عن جميع البنود قبل تحميل الملف</footer>
+    </div>
+
+    <script>
+        // قائمة الأسئلة مرتبة حسب المجموعات
+        const questionsData = [
+            { category: "مشكلات تتعلق بتناول الأكل", items: [
+                "صعب الارضاء و كثير الاهتمام بتفاصيل غير مهمه",
+                "لا يأكل ما يكفيه",
+                "بدين (وزن زائد)"
+            ]},
+            { category: "مشكلات تتعلق بالنوم", items: [
+                "قلق",
+                "يعانى من كوابيس مزعجة",
+                "الاستيقاظ بالليل",
+                "لا يستطيع الاستغراق فى النوم"
+            ]},
+            { category: "مخاوف واضطرابات", items: [
+                "يخاف من المواقف الجديدة",
+                "يخاف من الناس",
+                "يخاف من الوحدة",
+                "يخاف من المرض والموت"
+            ]},
+            { category: "التوتر العضلى", items: [
+                "لديه تصلب وانقباض عضلى",
+                "يتشنج و يتصلب",
+                "برتعش"
+            ]},
+            { category: "مشكلات تتعلق بالكلام", items: [
+                "يتلعثم فى الكلام",
+                "يصعب فهم"
+            ]},
+            { category: "التبول اللاإرادي", items: [
+                "بتبول ليلا",
+                "يذهب الحمام باستمرار"
+            ]},
+            { category: "مشكلات تتعلق بالامعاء", items: [
+                "يتبرز على نفسه",
+                "دائم التقلصات المعوية"
+            ]},
+            { category: "الشكوى من اعراض يعتبرها الاطباء عادية غير خطيرة", items: [
+                "الصداع",
+                "آلام معدية",
+                "القئ",
+                "آلام و أوجاع",
+                "الإسهال"
+            ]},
+            { category: "مشكلات تتعلق بالمص أو المضغ أو القضم", items: [
+                "مص الاصابع",
+                "قضم الاظافر",
+                "مضغ الملابس والأغطية",
+                "العبث بشعره أو بملابسه...الخ"
+            ]},
+            { category: "مشكلات تتعلق بالطفولية وعدم النضج", items: [
+                "لا يتصرف بطريقة تناسب سنه",
+                "يبكي بسهوله",
+                "يطلب المساعدة فى عمل أشياء يجب عليه القيام بها بمفرده",
+                "شديد التعلق بالوالدين أو الكبار الآخرين",
+                "يتكلم كالاطفال الصغار"
+            ]},
+            { category: "مشكلات تتعلق بالمشاعر", items: [
+                "يكظم الغيظ",
+                "يعرض نفسه لنبذ الاطفال الآخرين",
+                "غير سعيد",
+                "دائما مستعد للشجار"
+            ]},
+            { category: "تأكيد الذات بصورة مبالغ فيه", items: [
+                "بستخدم قوته الجسمية لتهديد الاخرين",
+                "الزهو والتفاخر",
+                "غير مهذب مع الكبار"
+            ]},
+            { category: "مشكلات تتعلق بتكوين صداقات", items: [
+                "خجول",
+                "يخاف من أن لا يحبه أصدقائه",
+                "تتأثر مشاعره بسهولة",
+                "ليس لديه اصدقاء"
+            ]},
+            { category: "مشكلات تتعلق بالاخوة والاخوات", items: [
+                "يشعر بأن اخواته واخوته يخدعونه",
+                "بخيل (قتور)",
+                "كثير التشاجر معهم بصورة مستمرة"
+            ]},
+            { category: "مشكلات تتعلق بالاحتفاظ بالاصدقاء", items: [
+                "يسبب ازعاج للأطفال الآخرين",
+                "يرغب فى تشغيل الأشياء",
+                "يضايق و يشاكس الاطفال الاخرين"
+            ]},
+            { category: "مشكلات عدم الاستقرار الحركى", items: [
+                "كثير التعامل أو مفرط النشاط",
+                "مندفع ومن السهل استثارته",
+                "يفشل فى الانتهاء من الأشياء التى بداها"
+            ]},
+            { category: "مشكلات تتعلق بالحالة المزاجية", items: [
+                "يفجر انفعالاته بكثرة ويصدر عنه سلوك غير متوقع",
+                "يلقى بنفسه فى أى مكان",
+                "يلقى بالاشياء ويحطمها",
+                "يقطب جبينه ويظهر استياء"
+            ]},
+            { category: "المشكلات الجنسيه", items: [
+                "كثير العبث بأعضائه التناسلية",
+                "يشارك في العبث الجنسى مع الآخرين",
+                "غير راضى عن صورة جسده"
+            ]},
+            { category: "مشكلات تتعلق بالحياة المدرسيه", items: [
+                "لا يتعلم",
+                "لا يحب الذهاب إلى المدرسة",
+                "يخاف من الذهاب إلى المدرسة",
+                "أخلام اليقظة",
+                "الهروب من المدرسة",
+                "لا يتبع قواعد المدرسة؟"
+            ]},
+            { category: "مشكلات تتعلق بالكذب", items: [
+                "ينكر ارتكابة للأخطاء",
+                "يلقى باللوم على الآخرين فى حالة الخطأ",
+                "يختلق قصصا لم تحدث بالفعل"
+            ]},
+            { category: "المشكلات المتعلقة بالسرقة", items: [
+                "السرقة من الوالدين",
+                "السرقة فى المدرسة",
+                "السرقة من المحلات التجارية والأماكن الأخرى"
+            ]},
+            { category: "مشكلات إشعال النيران", items: [
+                "يشعل الحرائق"
+            ]},
+            { category: "مشكلات مع رجال الشرطة", items: [
+                "يدخل فى مشاكل مع الشرطة ولماذا؟"
+            ]},
+            { category: "مشكلات تتعلق بالإتقان", items: [
+                "كل شئ عنده يجب أن يكون على ما يرام",
+                "يجب عمل الأشياء بنفس الطريقة كل مرة",
+                "يضع لنفسه أهداف صعبه المنال"
+            ]},
+            { category: "مشكلات إضافية", items: [
+                "غير منتبه ويسهل تشتيته",
+                "كثير التململ",
+                "لا يتحمل الوحدة",
+                "دائم التسلق",
+                "يستيقظ مبكرا جدا",
+                "كثير الحركة أثناء تناول الطعام",
+                "يصر على أن يلبى الآخرون طلباته فوريا ويسهل إحباطه",
+                "لا يستطيع تحمل الإثارة الزائدة",
+                "رباط الحذاء وسوست الثياب دائما مفتوحة",
+                "غالبا ما يبكى وبسهولة",
+                "غير قادر على إيقاف نشاط متكرر",
+                "يتصرف كما لو كان بحركة موتور حركة آلية",
+                "يتغير مزاجه بصورة سريعة وجذرية",
+                "ضعيف الإدراك للوقت والبيئه المحيطة",
+                "لا يزال غير قادر على ربط الحذاء"
+            ]}
+        ];
+
+        // دالة لإنشاء عناصر الأسئلة في الصفحة
+        function renderQuestions() {
+            const container = document.getElementById('questionsContainer');
+            let questionId = 1; // يبدأ من 1
+            questionsData.forEach(categoryObj => {
+                // إضافة عنوان المجموعة
+                const categoryDiv = document.createElement('div');
+                categoryDiv.className = 'category-title';
+                categoryDiv.textContent = categoryObj.category;
+                container.appendChild(categoryDiv);
+
+                // إضافة أسئلة المجموعة
+                categoryObj.items.forEach(questionText => {
+                    const questionDiv = document.createElement('div');
+                    questionDiv.className = 'question-item';
+                    questionDiv.dataset.qid = questionId;
+
+                    // نص السؤال
+                    const qTextDiv = document.createElement('div');
+                    qTextDiv.className = 'question-text';
+                    qTextDiv.textContent = `${questionId}. ${questionText}`;
+                    questionDiv.appendChild(qTextDiv);
+
+                    // خيارات الإجابة
+                    const optionsDiv = document.createElement('div');
+                    optionsDiv.className = 'options';
+
+                    const labels = ['لا مطلقاً (1)', 'بقدر محدود (2)', 'بقدر كبير (3)', 'بقدر كبير جداً (4)'];
+                    for (let i = 1; i <= 4; i++) {
+                        const optionLabel = document.createElement('label');
+                        optionLabel.className = 'option';
+                        const radio = document.createElement('input');
+                        radio.type = 'radio';
+                        radio.name = `q${questionId}`;
+                        radio.value = i;
+                        radio.addEventListener('change', () => questionDiv.classList.remove('missing'));
+                        optionLabel.appendChild(radio);
+                        optionLabel.appendChild(document.createTextNode(labels[i-1]));
+                        optionsDiv.appendChild(optionLabel);
+                    }
+                    questionDiv.appendChild(optionsDiv);
+                    container.appendChild(questionDiv);
+                    questionId++;
+                });
+            });
+        }
+
+        // تنفيذ العرض عند تحميل الصفحة
+        renderQuestions();
+
+        // دالة لجلب جميع الإجابات
+        function getAnswers() {
+            const answers = [];
+            for (let i = 1; i <= 93; i++) {
+                const radios = document.getElementsByName(`q${i}`);
+                let selectedValue = null; // لم تتم الإجابة
+                for (let radio of radios) {
+                    if (radio.checked) {
+                        selectedValue = radio.value;
+                        break;
+                    }
+                }
+                answers.push(selectedValue === null ? null : parseInt(selectedValue));
+            }
+            return answers;
+        }
+
+        // دالة التحقق من اكتمال البيانات وإنشاء الملف
+        document.getElementById('downloadBtn').addEventListener('click', function() {
+            const messageSpan = document.getElementById('downloadMessage');
+
+            messageSpan.textContent = '';
+
+            // جمع بيانات الطفل
+            const childName = document.getElementById('childName').value.trim();
+            const childDob = document.getElementById('childDob').value;
+            const childGender = document.getElementById('childGender').value;
+            if (!childName || !childDob || !childGender) {
+                messageSpan.textContent = '⚠️ من فضلك أدخل اسم الطفل وتاريخ ميلاده ونوعه';
+                document.querySelector('.child-info').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
+            const childGrade = document.getElementById('childGrade').value || 'غير مدخل';
+            const childSchool = document.getElementById('childSchool').value || 'غير مدخل';
+            const caregiver = document.getElementById('caregiverName').value || 'غير مدخل';
+
+            // جمع الإجابات
+            const answers = getAnswers();
+            const missing = answers.map((a, i) => a === null ? i + 1 : null).filter(Boolean);
+            missing.forEach(n => document.querySelector(`[data-qid="${n}"]`).classList.add('missing'));
+            if (missing.length) {
+                messageSpan.textContent = `❌ لم تتم الإجابة عن ${missing.length} بند: ${missing.join('، ')}`;
+                document.querySelector(`[data-qid="${missing[0]}"]`).scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
+
+            // إنشاء بيانات ملف Excel
+            const wsData = [];
+
+            // معلومات الطفل
+            wsData.push(['بيانات الطفل']);
+            wsData.push(['الاسم', childName]);
+            wsData.push(['النوع', childGender]);
+            wsData.push(['تاريخ الميلاد', childDob]);
+            wsData.push(['السنة الدراسية', childGrade]);
+            wsData.push(['المدرسة', childSchool]);
+            wsData.push(['المرافق (مقدم البيانات)', caregiver]);
+            wsData.push(['تاريخ التعبئة', new Date().toLocaleDateString('ar-EG')]);
+            wsData.push([]); // سطر فارغ
+
+            // رأس جدول الأسئلة
+            wsData.push(['رقم السؤال', 'الدرجة']);
+
+            // إدراج كل سؤال ودرجته
+            for (let i = 0; i < answers.length; i++) {
+                wsData.push([(i+1).toString(), answers[i]]);
+            }
+
+            // إنشاء ورقة العمل وكتاب Excel
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(wsData);
+            XLSX.utils.book_append_sheet(wb, ws, 'النتائج');
+
+            // تنزيل الملف
+            XLSX.writeFile(wb, `تقرير_كونرز_${childName}.xlsx`);
+            messageSpan.textContent = '✅ تم تحميل الملف بنجاح';
+        });
+    </script>
+</body>
+</html>
