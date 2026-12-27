@@ -162,7 +162,7 @@
     <div class="result-box">
       <h2>✅ اكتملت الإجابات، شكرًا لك</h2>
       <p id="resultChildName"></p>
-      <p style="margin-top:12px;">اضغط «إرسال إلى المركز» لتصل الإجابات إلى الأخصائي.</p>
+      <p style="margin-top:12px;">اضغط «إرسال إلى المركز» لتصل إجاباتك.</p>
       <p id="sendMsg" style="color:#c0392b;font-weight:bold;margin-top:10px"></p>
     </div>
     <div class="btn-row">
@@ -278,7 +278,7 @@ function startQuestions() {
   const school = document.getElementById('school').value.trim();
   const grade = document.getElementById('grade').value.trim();
 
-  if (!name || !gender || !bd || !school || !grade || !document.getElementById('icanRater').value) {
+  if (!name || !gender || !bd || !school || !grade || (!ICAN.token && !document.getElementById('icanRater').value)) {
     alert("⚠️ من فضلك املأ جميع البيانات الأساسية أولاً");
     return;
   }
@@ -470,6 +470,15 @@ ICAN.wire({
   test: 'asperger', button: document.getElementById('sendBtn'), container: document.querySelector('.container'),
   say: t => { document.getElementById('sendMsg').textContent = t; },
   collect: () => ({ child: { name: childInfo.name, gender: childInfo.gender, dob: childInfo.birthDate, school: childInfo.school, grade: childInfo.grade }, answers: QUESTIONS.map(q => answers[q.id]) })
+});
+
+ICAN.linked({
+  test: 'asperger', banner: document.getElementById('screen-info'),
+  hide: [document.getElementById('resultChildName'), ...document.querySelectorAll('[onclick="exportToExcel()"], [onclick="restart()"], [onclick="backToInfo()"]')],
+  prepare: first => { // قيم شكلية لا تُرسل
+    const set = (id, v) => { document.getElementById(id).value = v; };
+    set('childName', first); set('gender', 'ذكر'); set('birthDate', '2015-01-01'); set('school', '-'); set('grade', '-'); startQuestions();
+  }
 });
 
 /* ============ إعادة تعيين ============ */

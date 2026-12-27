@@ -415,6 +415,11 @@
         collect: () => { const d = collect(); return d && { child: { name: d.childName, gender: d.gender, dob: d.birthDate, school: d.school }, answers: d.answers.map(a => parseInt(a.answer, 10)) }; }
     });
 
+    ICAN.linked({
+        test: "adhd", banner: document.querySelector(".info-panel"), hide: [document.querySelector(".info-panel"), document.getElementById("exportExcel")],
+        prepare: first => { document.getElementById("childName").value = first; document.getElementById("birthDate").value = "2015-01-01"; document.getElementById("gender").value = "ذكر"; } // قيم شكلية لا تُرسل
+    });
+
     document.getElementById("exportExcel").addEventListener("click", function() {
         const d = collect();
         if (!d) return;

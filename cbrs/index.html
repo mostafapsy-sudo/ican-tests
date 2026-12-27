@@ -444,7 +444,7 @@
   <!-- Results area -->
   <div class="results-section" id="resultsArea">
     <div class="results-title">✅ اكتملت الإجابات، شكرًا لك</div>
-    <p style="text-align:center;font-size:17px;line-height:1.8">اضغط «إرسال إلى المركز» لتصل الإجابات إلى الأخصائي.</p>
+    <p style="text-align:center;font-size:17px;line-height:1.8">اضغط «إرسال إلى المركز» لتصل إجاباتك.</p>
     <div id="sendMsg" style="text-align:center;color:#c0392b;font-weight:bold;margin:12px 0"></div>
     <button id="sendBtn" type="button" style="margin:0 auto 12px;display:block;background:#2980b9;color:#fff;border:0;border-radius:40px;padding:14px 36px;font:inherit;font-size:18px;font-weight:bold;cursor:pointer">📤 إرسال إلى المركز</button>
     <div class="btn-group">
@@ -458,6 +458,7 @@
 <script>
   (function() {
     // ---------- DATA ----------
+    const CBRS_KEY = 'cbrsFullData' + (ICAN.token ? '_' + ICAN.token : ''); // كل رابط خاص له مسودة منفصلة
     const questions = [
       { id: 'q1', section: 'شخصي', text: 'يفضل أن يكون وحيداً' },
       { id: 'q2', section: 'شخصي', text: 'يبدو غير سعيد أو مكتئب' },
@@ -596,14 +597,14 @@
 
     // ---------- Storage ----------
     function loadFromStorage() {
-      let stored = localStorage.getItem('cbrsFullData');
+      let stored = localStorage.getItem(CBRS_KEY);
       let started = false;
       try {
         const old = JSON.parse(stored) || {};
-        started = !!(old.child && old.child.name) || Object.values(old.responses || {}).some(v => typeof v === 'number');
+        started = (!ICAN.token && !!(old.child && old.child.name)) || Object.values(old.responses || {}).some(v => typeof v === 'number');
       } catch (e) {}
       if (started && !confirm('يوجد تقييم لم يكتمل على هذا الجهاز.\n\nموافق = إكمال التقييم السابق\nإلغاء = بدء تقييم جديد')) {
-        localStorage.removeItem('cbrsFullData');
+        localStorage.removeItem(CBRS_KEY);
         stored = null;
       }
       if (stored) {
@@ -641,7 +642,7 @@
       childData.birth = childBirth.value;
       childData.school = childSchool.value;
       childData.grade = childGrade.value;
-      localStorage.setItem('cbrsFullData', JSON.stringify({ child: childData, responses: responses }));
+      localStorage.setItem(CBRS_KEY, JSON.stringify({ child: childData, responses: responses }));
     }
 
     // ---------- Child data validation ----------
@@ -893,7 +894,7 @@
       XLSX.utils.book_append_sheet(wb, ws, 'تقييم الطفل');
       ws['!cols'] = [{ wch: 15 }, { wch: 15 }, { wch: 50 }, { wch: 20 }];
    XLSX.writeFile(wb, `${name.trim().replace(/[\\/:*?"<>|]/g, "_") || "غير_محدد"}_CBRS.xlsx`);
-      localStorage.removeItem('cbrsFullData'); // حتى لا تظهر بيانات الطفل لمن يستخدم الجهاز بعده
+      localStorage.removeItem(CBRS_KEY); // حتى لا تظهر بيانات الطفل لمن يستخدم الجهاز بعده
     }
 
     // ---------- Reset ----------
@@ -944,6 +945,10 @@
 
     init();
 
+    ICAN.linked({
+      test: 'cbrs', banner: document.getElementById('childForm'), hide: [document.getElementById('childForm'), exportExcelBtn, resetBtn, resetResultsBtn],
+      prepare: first => { childName.value = first; childGender.value = 'ذكر'; childBirth.value = '2015-01-01'; childSchool.value = '-'; childGrade.value = '-'; } // قيم شكلية لا تُرسل
+    });
     ICAN.raterField(childName.parentElement);
     ICAN.wire({
       test: 'cbrs', button: document.getElementById('sendBtn'), container: resultsArea.parentElement,
@@ -954,7 +959,7 @@
         if (getPendingIndices().length) return say('⚠️ توجد أسئلة لم تتم الإجابة عنها، اضغط «العودة للأسئلة»');
         return { child: { name: childName.value, gender: childGender.value, dob: childBirth.value, school: childSchool.value, grade: childGrade.value }, answers: questions.map(q => responses[q.id]) };
       },
-      done: () => localStorage.removeItem('cbrsFullData')
+      done: () => localStorage.removeItem(CBRS_KEY)
     });
   })();
 </script>

@@ -486,6 +486,11 @@
             collect: () => { const d = collect(); return d && { child: { name: d.childName, gender: d.childGender, dob: d.childDob, school: d.childSchool, grade: d.childGrade, informant: d.caregiver }, answers: d.answers }; }
         });
 
+        ICAN.linked({
+            test: 'conners', banner: document.querySelector('.child-info'), hide: [document.querySelector('.child-info'), document.getElementById('downloadBtn')],
+            prepare: first => { document.getElementById('childName').value = first; document.getElementById('childDob').value = '2015-01-01'; document.getElementById('childGender').value = 'ذكر'; } // قيم شكلية لا تُرسل
+        });
+
         document.getElementById('downloadBtn').addEventListener('click', function() {
             const d = collect(), messageSpan = document.getElementById('downloadMessage');
             if (!d) return;
