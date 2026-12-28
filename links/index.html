@@ -28,7 +28,8 @@ button{font:inherit;font-size:16px;font-weight:bold;border:1px solid #2980b9;bac
 button:disabled{opacity:.5}.main{background:#2475a8;color:#fff;width:100%;padding:14px}.wa{background:#1b7f45;border-color:#1b7f45;color:#fff}.sm{font-size:14px;padding:8px 14px}
 .msg{min-height:22px;font-size:15px;font-weight:bold;margin:8px 0 0}.e{color:#b3261e}.k{color:#2e7d32}.w{color:#8a5a00}.g{color:#66758a}
 .kid{border:1px solid #dbe5ed;border-radius:12px;padding:12px;margin-bottom:10px}.kid.new{border:2px solid #2e7d32}
-.side{border-top:1px dashed #cfdbe5;margin-top:9px;padding-top:9px}.st{line-height:1.9}.st span{white-space:nowrap;margin-inline-end:12px}
+.side{border-top:1px dashed #cfdbe5;margin-top:9px;padding-top:9px}.st{line-height:1.9}.st span{display:inline-block;white-space:nowrap;margin-inline-end:12px}
+.more{margin-top:10px;border-top:1px dashed #cfdbe5;padding-top:10px}.more table{margin:0 0 10px}.no{color:#66758a;font-size:13px}
 .act{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 </style>
 </head>
@@ -64,7 +65,7 @@ button:disabled{opacity:.5}.main{background:#2475a8;color:#fff;width:100%;paddin
   const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const say = (id, t, c) => { $(id).className = 'msg ' + (c || 'g'); $(id).textContent = t || ''; };
   const st = { get: () => { try { return localStorage.getItem(SAVE) || ''; } catch (e) { return ''; } }, set: v => { try { v ? localStorage.setItem(SAVE, v) : localStorage.removeItem(SAVE); } catch (e) { } } };
-  let tok = null, exp = 0, rt = st.get(), rows = [], inv = {}, done = {}, fresh = '';
+  let tok = null, exp = 0, rt = st.get(), openK = '', rows = [], inv = {}, done = {}, fresh = '';
   async function call(url, body, auth) {
     let r; try { r = await fetch(url, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, auth ? { Authorization: 'Bearer ' + auth } : {}), body: JSON.stringify(body) }); } catch (e) { throw new Error('لا يوجد اتصال بالإنترنت'); }
     const j = await r.json().catch(() => ({})); if (r.ok) return j;
@@ -75,7 +76,7 @@ button:disabled{opacity:.5}.main{background:#2475a8;color:#fff;width:100%;paddin
     try { const j = await call('https://securetoken.googleapis.com/v1/token?key=' + KEY, { grant_type: 'refresh_token', refresh_token: rt }); tok = j.id_token; exp = Date.now() + (+j.expires_in - 120) * 1000; rt = j.refresh_token || rt; if (st.get()) st.set(rt); return tok; }
     catch (e) { if (e.status >= 400 && e.status < 429) { logout(); throw new Error('انتهت الجلسة، سجّل الدخول مرة أخرى'); } throw e; }
   }
-  function logout() { tok = null; rt = ''; rows = []; inv = {}; done = {}; fresh = ''; st.set(''); $('list').innerHTML = ''; clear(); say('msg'); view(); }
+  function logout() { tok = null; rt = ''; rows = []; inv = {}; done = {}; fresh = openK = ''; st.set(''); $('list').innerHTML = ''; clear(); say('msg'); view(); }
   function view() { $('login').hidden = !!rt; $('app').hidden = $('out').hidden = !rt; }
   const dec = v => 'booleanValue' in v ? v.booleanValue : 'timestampValue' in v ? v.timestampValue : 'arrayValue' in v ? (v.arrayValue.values || []).map(dec) : v.stringValue ?? null;
   const obj = f => Object.fromEntries(Object.entries(f || {}).map(([k, v]) => [k, dec(v)]));
@@ -93,15 +94,19 @@ button:disabled{opacity:.5}.main{background:#2475a8;color:#fff;width:100%;paddin
   function age() { const b = dob(); if (!b) { $('age').textContent = b === false ? '⚠️ التاريخ غير صحيح' : ''; return; } const n = new Date(); let k = (n.getFullYear() - b.y) * 12 + n.getMonth() + 1 - b.m - (n.getDate() < b.d ? 1 : 0); $('age').textContent = `العمر الآن: ${Math.floor(k / 12)} سنة و${k % 12} شهر`; }
   ['dd', 'mm', 'yy'].forEach(i => $(i).onchange = age);
 
+  async function make(kid, sides) {
+    const id = hex(), t = new Date(), links = {}, w = [];
+    sides.forEach(([r, tests]) => { links[r] = hex(); w.push(wr('invites/' + links[r], { first: kid.name.split(' ')[0], rater: r, tests, caseId: id, active: true, expires: new Date(t.getTime() + DAYS * 864e5), createdAt: t })); });
+    w.unshift(wr('cases/' + id, { name: kid.name, gender: kid.gender, dob: kid.dob, school: kid.school || '', grade: kid.grade || '', family: links.family || '', school2: links.school || '', createdAt: t }));
+    await call(DOCS + ':commit', { writes: w }, await token()); return id;
+  }
+  const pickSides = (list, k) => ['family', 'school'].map(r => [r, list.filter(c => c.checked && !c.disabled && c.dataset[k].startsWith(r + '|')).map(c => c.dataset[k].split('|')[1])]).filter(x => x[1].length);
   $('form').onsubmit = async ev => {
-    ev.preventDefault(); const name = $('name').value.trim().replace(/\s+/g, ' '), b = dob(), pick = r => boxes.filter(c => c.checked && c.dataset.t.startsWith(r + '|')).map(c => c.dataset.t.split('|')[1]), sides = [['family', pick('family')], ['school', pick('school')]].filter(x => x[1].length);
+    ev.preventDefault(); const name = $('name').value.trim().replace(/\s+/g, ' '), b = dob(), sides = pickSides(boxes, 't');
     if (name.split(' ').length < 2) return say('msg', 'اكتب اسم الطفل (اسمين على الأقل)', 'e'); if (!$('gender').value) return say('msg', 'اختر النوع', 'e'); if (!b) return say('msg', 'راجع تاريخ الميلاد', 'e'); if (!sides.length) return say('msg', 'اختر اختبارًا واحدًا على الأقل', 'e');
     $('go').disabled = true; say('msg', 'جارٍ إنشاء الرابط...');
     try {
-      const id = hex(), t = new Date(), links = {}, w = [];
-      sides.forEach(([r, tests]) => { links[r] = hex(); w.push(wr('invites/' + links[r], { first: name.split(' ')[0], rater: r, tests, caseId: id, active: true, expires: new Date(t.getTime() + DAYS * 864e5), createdAt: t })); });
-      w.unshift(wr('cases/' + id, { name, gender: $('gender').value, dob: b.iso, school: $('school').value.trim(), grade: $('grade').value.trim(), family: links.family || '', school2: links.school || '', createdAt: t }));
-      await call(DOCS + ':commit', { writes: w }, await token()); fresh = id; clear(); $('find').value = ''; say('msg', '✅ تم إنشاء الرابط، أرسله من القائمة بالأسفل', 'k'); await list(); const n = document.querySelector('.new'); if (n) n.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      fresh = await make({ name, gender: $('gender').value, dob: b.iso, school: $('school').value.trim(), grade: $('grade').value.trim() }, sides); clear(); $('find').value = ''; say('msg', '✅ تم إنشاء الرابط، أرسله من القائمة بالأسفل', 'k'); await list(); const n = document.querySelector('.new'); if (n) n.scrollIntoView({ block: 'center', behavior: 'smooth' });
     } catch (e) { say('msg', e.message, 'e'); } finally { $('go').disabled = false; }
   };
   async function list() {
@@ -112,15 +117,30 @@ button:disabled{opacity:.5}.main{background:#2475a8;color:#fff;width:100%;paddin
       done = await many(Object.entries(inv).flatMap(([p, x]) => x.tests.map(t => 'done/' + p.split('/')[1] + '_' + t))); draw();
     } catch (e) { $('list').innerHTML = `<div class="msg e">${esc(e.message)}</div>`; }
   }
+  /* كل روابط الطفل الواحد (نفس الاسم والنوع وتاريخ الميلاد) تظهر في كارت واحد */
+  const dead = x => !x.active || new Date(x.expires) < new Date();
+  function groups() {
+    const m = new Map(); rows.forEach(c => { const k = [c.name, c.gender, c.dob].join('|'); if (!m.has(k)) m.set(k, { k, c, ids: [], links: [] }); const g = m.get(k); g.ids.push(c.id); ['family', 'school'].forEach(r => { const t = r === 'family' ? c.family : c.school2, x = t && inv['invites/' + t]; if (x) g.links.push({ r, t, x, s: x.tests.map(n => [n, !!done['done/' + t + '_' + n]]) }); }); });
+    return [...m.values()].map(g => { g.links.sort((a, b) => a.r === b.r ? 0 : a.r === 'family' ? -1 : 1); g.used = {}; g.links.forEach(l => l.s.forEach(([n, ok]) => { if (ok) g.used[l.r + '|' + n] = 'وصل'; else if (!dead(l.x)) g.used[l.r + '|' + n] = g.used[l.r + '|' + n] || 'مُرسل'; })); return g; });
+  }
+  const label = g => !g.links.some(l => l.r === 'school') ? '➕ رابط للمدرسة' : !g.links.some(l => l.r === 'family') ? '➕ رابط للأسرة' : '➕ اختبارات إضافية';
+  function panel(g) {
+    return `<div class="more"><table><tr><th>الاختبار</th><th>الأسرة</th><th>المدرسة</th></tr>${T.map(([k, n]) => `<tr><td>${n}</td>${['family', 'school'].map(r => `<td>${g.used[r + '|' + k] ? `<span class="no">${g.used[r + '|' + k]}</span>` : `<label><input type="checkbox" data-m="${r}|${k}" aria-label="${n} - ${WHO[r]}"></label>`}</td>`).join('')}</tr>`).join('')}</table><div class="act"><button class="sm wa" data-mk="${esc(g.k)}">إنشاء الرابط</button><button class="sm" data-x="1">إلغاء</button></div><div class="msg" id="mMsg" role="status"></div></div>`;
+  }
   function draw() {
-    const q = $('find').value.trim(), show = rows.filter(c => !q || c.name.includes(q));
-    $('list').innerHTML = show.map(c => `<div class="kid${c.id === fresh ? ' new' : ''}"><b>${esc(c.name)}</b> <span class="g">${new Date(c.createdAt).toLocaleDateString('ar-EG')}</span>${[['family', c.family], ['school', c.school2]].map(([r, t]) => {
-      const x = t && inv['invites/' + t]; if (!x) return ''; const s = x.tests.map(k => [T.find(z => z[0] === k)[1], !!done['done/' + t + '_' + k]]), dead = !x.active || new Date(x.expires) < new Date();
-      return `<div class="side"><b>${WHO[r]}</b><div class="st">${s.map(([n, ok]) => `<span class="${ok ? 'k' : 'w'}">${ok ? '✅' : '⏳'} ${n}</span>`).join('')}</div>${s.every(y => y[1]) ? '<span class="k">وصلت كل الإجابات</span>' : dead ? '<span class="e">الرابط مقفول</span>' : `<div class="act"><button class="sm wa" data-wa="${t}">إرسال واتساب</button><button class="sm" data-cp="${t}">نسخ الرابط</button><button class="sm" data-off="${t}">قفل</button></div>`}</div>`; }).join('')}</div>`).join('') || `<div class="g">${q ? 'لا يوجد طفل بهذا الاسم.' : 'لم تُنشأ روابط بعد.'}</div>`;
+    const q = $('find').value.trim(), show = groups().filter(g => !q || g.c.name.includes(q));
+    $('list').innerHTML = show.map(g => `<div class="kid${g.ids.includes(fresh) ? ' new' : ''}"><b>${esc(g.c.name)}</b> <span class="g">${new Date(g.c.createdAt).toLocaleDateString('ar-EG')}</span>${g.links.map(({ r, t, x, s }) => `<div class="side"><b>${WHO[r]}</b><div class="st">${s.map(([n, ok]) => `<span class="${ok ? 'k' : 'w'}">${ok ? '✅' : '⏳'} ${T.find(z => z[0] === n)[1]}</span>`).join('')}</div>${s.every(y => y[1]) ? '<span class="k">وصلت كل الإجابات</span>' : dead(x) ? '<span class="e">الرابط مقفول</span>' : `<div class="act"><button class="sm wa" data-wa="${t}">إرسال واتساب</button><button class="sm" data-cp="${t}">نسخ الرابط</button><button class="sm" data-off="${t}">قفل</button></div>`}</div>`).join('')}${openK === g.k ? panel(g) : Object.keys(g.used).length < T.length * 2 ? `<div class="more"><button class="sm" data-add="${esc(g.k)}">${label(g)}</button></div>` : ''}</div>`).join('') || `<div class="g">${q ? 'لا يوجد طفل بهذا الاسم.' : 'لم تُنشأ روابط بعد.'}</div>`;
   }
   const text = t => { const x = inv['invites/' + t]; return `السلام عليكم،\nبرجاء ${x.rater === 'school' ? 'التكرم بالإجابة عن الأسئلة الخاصة بـ(' + x.first + ') من واقع ملاحظتكم في المدرسة، من خلال هذا الرابط' : 'الإجابة عن الأسئلة الخاصة بـ(' + x.first + ') من خلال هذا الرابط'}:\n${BASE + t}\n\nمع تحيات مركز أي كان`; };
   $('list').onclick = async ev => {
-    const b = ev.target.closest('button'); if (!b) return; const { wa, cp, off } = b.dataset;
+    const b = ev.target.closest('button'); if (!b) return; const { wa, cp, off, add, mk, x } = b.dataset;
+    if (add) { openK = add; draw(); return; } if (x) { openK = ''; draw(); return; }
+    if (mk) {
+      const g = groups().find(z => z.k === mk), sides = pickSides([...document.querySelectorAll('[data-m]')], 'm'); if (!sides.length) return say('mMsg', 'اختر اختبارًا واحدًا على الأقل', 'e');
+      b.disabled = true; say('mMsg', 'جارٍ إنشاء الرابط...');
+      try { fresh = await make(g.c, sides); openK = ''; say('msg'); await list(); const n = document.querySelector('.new'); if (n) n.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { b.disabled = false; say('mMsg', e.message, 'e'); }
+      return;
+    }
     if (wa) window.open('https://wa.me/?text=' + encodeURIComponent(text(wa)), '_blank', 'noopener');
     if (cp) { try { await navigator.clipboard.writeText(BASE + cp); } catch (e) { const a = document.createElement('textarea'); a.value = BASE + cp; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } b.textContent = '✔ تم النسخ'; setTimeout(() => { b.textContent = 'نسخ الرابط'; }, 1500); }
     if (off && confirm('قفل هذا الرابط؟ لن يستطيع أحد الإرسال منه بعد ذلك.')) { try { await call(DOCS + ':commit', { writes: [wr('invites/' + off, { active: false }, { updateMask: { fieldPaths: ['active'] }, currentDocument: { exists: true } })] }, await token()); await list(); } catch (e) { say('msg', e.message, 'e'); } }
