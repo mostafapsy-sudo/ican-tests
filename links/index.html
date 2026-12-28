@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>روابط الأطفال - مركز ICAN</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:linear-gradient(135deg,#e6f4fd,#eaf7f0);color:#1d2a38;min-height:100vh;padding:18px 14px}
+main{max-width:640px;margin:auto}
+[hidden]{display:none!important}
+header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+h1{font-size:21px;margin:0;flex:1}h2{font-size:18px;margin:0 0 12px}
+.card{background:#fff;border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 2px 10px rgba(20,50,80,.08)}
+label{display:block;font-size:15px;font-weight:600;margin-bottom:12px}
+#login input[type=checkbox]{width:20px;height:20px;vertical-align:middle}label small{font-weight:400;color:#66758a}
+input[type=text],input[type=email],input[type=password],input[type=search],select{display:block;width:100%;margin-top:5px;font:inherit;font-size:16px;font-weight:400;padding:11px;border:1px solid #c3d0dc;border-radius:10px;background:#fff;color:inherit}
+input:focus,select:focus,button:focus-visible{outline:3px solid #9fd0f0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.dob{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px}
+fieldset{border:0;padding:0;margin:0 0 12px}legend{font-size:15px;font-weight:600;padding:0}
+#age{font-size:15px;color:#2e7d32;font-weight:bold;margin:7px 0 0;min-height:22px}
+table{width:100%;border-collapse:collapse;margin-bottom:12px}th,td{padding:4px;border-bottom:1px solid #e4ebf1;text-align:center;font-size:16px}th:first-child,td:first-child{text-align:right}
+td label{margin:0;padding:8px;cursor:pointer}td input{width:24px;height:24px;display:block;margin:auto}
+button{font:inherit;font-size:16px;font-weight:bold;border:1px solid #2980b9;background:#fff;color:#1f6695;border-radius:40px;padding:10px 18px;cursor:pointer}
+button:disabled{opacity:.5}.main{background:#2475a8;color:#fff;width:100%;padding:14px}.wa{background:#1b7f45;border-color:#1b7f45;color:#fff}.sm{font-size:14px;padding:8px 14px}
+.msg{min-height:22px;font-size:15px;font-weight:bold;margin:8px 0 0}.e{color:#b3261e}.k{color:#2e7d32}.w{color:#8a5a00}.g{color:#66758a}
+.kid{border:1px solid #dbe5ed;border-radius:12px;padding:12px;margin-bottom:10px}.kid.new{border:2px solid #2e7d32}
+.side{border-top:1px dashed #cfdbe5;margin-top:9px;padding-top:9px}.st{line-height:1.9}.st span{white-space:nowrap;margin-inline-end:12px}
+.act{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>🔗 روابط اختبارات الأطفال</h1><button class="sm" id="out" hidden>خروج</button></header>
+  <form class="card" id="login" hidden>
+    <h2>تسجيل الدخول</h2>
+    <label>الإيميل<input type="email" id="mail" autocomplete="username" dir="ltr" required></label>
+    <label>كلمة المرور<input type="password" id="pass" autocomplete="current-password" dir="ltr" required></label>
+    <label><input type="checkbox" id="keep"> تذكّرني على هذا الجهاز</label>
+    <button class="main" id="in">دخول</button><div class="msg" id="lMsg" role="status"></div>
+  </form>
+  <div id="app" hidden>
+    <form class="card" id="form" autocomplete="off">
+      <h2>رابط جديد</h2>
+      <label>اسم الطفل كاملًا<input type="text" id="name" maxlength="120"></label>
+      <label>النوع<select id="gender"><option value="">اختر</option><option value="m">ذكر</option><option value="f">أنثى</option></select></label>
+      <fieldset><legend>تاريخ الميلاد</legend><div class="dob"><select id="dd" aria-label="اليوم"></select><select id="mm" aria-label="الشهر"></select><select id="yy" aria-label="السنة"></select></div><p id="age" role="status"></p></fieldset>
+      <div class="two"><label>المدرسة <small>(اختياري)</small><input type="text" id="school" maxlength="150"></label><label>الصف <small>(اختياري)</small><input type="text" id="grade" maxlength="100"></label></div>
+      <table id="tests"></table>
+      <button class="main" id="go">إنشاء الرابط</button><div class="msg" id="msg" role="status"></div>
+    </form>
+    <section class="card"><header><h2 style="flex:1;margin:0">الروابط السابقة</h2><button class="sm" id="ref">🔄 تحديث</button></header><input type="search" id="find" placeholder="ابحث باسم الطفل" aria-label="ابحث باسم الطفل" style="margin-bottom:12px"><div id="list"></div></section>
+  </div>
+</main>
+<script>
+/* صفحة السكرتارية: إنشاء الروابط ومتابعة وصولها فقط، بدون أي صلاحية على الإجابات */
+(function () {
+  const KEY = 'AIzaSyAkZ-oeSMhIKA282lggZT1PJS40BGW-3qU', DB = 'projects/ican-tests-inbox-fa0ed/databases/(default)/documents', DOCS = 'https://firestore.googleapis.com/v1/' + DB;
+  const BASE = 'https://mostafapsy-sudo.github.io/ican-tests/go/#', SAVE = 'ican_links_auth', DAYS = 30;
+  const T = [['conners', 'كونرز'], ['cbrs', 'CBRS'], ['adhd', 'ADHD'], ['asperger', 'أسبرجر']], WHO = { family: 'الأسرة', school: 'المدرسة' };
+  const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const say = (id, t, c) => { $(id).className = 'msg ' + (c || 'g'); $(id).textContent = t || ''; };
+  const st = { get: () => { try { return localStorage.getItem(SAVE) || ''; } catch (e) { return ''; } }, set: v => { try { v ? localStorage.setItem(SAVE, v) : localStorage.removeItem(SAVE); } catch (e) { } } };
+  let tok = null, exp = 0, rt = st.get(), rows = [], inv = {}, done = {}, fresh = '';
+  async function call(url, body, auth) {
+    let r; try { r = await fetch(url, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, auth ? { Authorization: 'Bearer ' + auth } : {}), body: JSON.stringify(body) }); } catch (e) { throw new Error('لا يوجد اتصال بالإنترنت'); }
+    const j = await r.json().catch(() => ({})); if (r.ok) return j;
+    const e = new Error(((Array.isArray(j) ? j[0] : j).error || {}).message || 'خطأ ' + r.status); e.status = r.status; if (r.status === 403) e.message = 'هذا الحساب ليس له صلاحية. تواصل مع مسؤول النظام.'; throw e;
+  }
+  async function token() {
+    if (tok && Date.now() < exp) return tok; if (!rt) { view(); throw new Error('سجّل الدخول أولًا'); }
+    try { const j = await call('https://securetoken.googleapis.com/v1/token?key=' + KEY, { grant_type: 'refresh_token', refresh_token: rt }); tok = j.id_token; exp = Date.now() + (+j.expires_in - 120) * 1000; rt = j.refresh_token || rt; if (st.get()) st.set(rt); return tok; }
+    catch (e) { if (e.status >= 400 && e.status < 429) { logout(); throw new Error('انتهت الجلسة، سجّل الدخول مرة أخرى'); } throw e; }
+  }
+  function logout() { tok = null; rt = ''; rows = []; inv = {}; done = {}; fresh = ''; st.set(''); $('list').innerHTML = ''; clear(); say('msg'); view(); }
+  function view() { $('login').hidden = !!rt; $('app').hidden = $('out').hidden = !rt; }
+  const dec = v => 'booleanValue' in v ? v.booleanValue : 'timestampValue' in v ? v.timestampValue : 'arrayValue' in v ? (v.arrayValue.values || []).map(dec) : v.stringValue ?? null;
+  const obj = f => Object.fromEntries(Object.entries(f || {}).map(([k, v]) => [k, dec(v)]));
+  const enc = v => typeof v === 'boolean' ? { booleanValue: v } : v instanceof Date ? { timestampValue: v.toISOString() } : Array.isArray(v) ? { arrayValue: { values: v.map(enc) } } : { stringValue: String(v) };
+  const wr = (path, o, more) => Object.assign({ update: { name: DB + '/' + path, fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, enc(v)])) } }, more);
+  const hex = () => [...crypto.getRandomValues(new Uint8Array(20))].map(b => b.toString(16).padStart(2, '0')).join('');
+  async function many(paths) { const out = {}; for (let i = 0; i < paths.length; i += 80) (await call(DOCS + ':batchGet', { documents: paths.slice(i, i + 80).map(p => DB + '/' + p) }, await token())).forEach(r => { if (r.found) out[r.found.name.split('/documents/')[1]] = obj(r.found.fields); }); return out; }
+
+  const now = new Date(), opt = (a, h) => `<option value="">${h}</option>` + a.map(x => `<option>${x}</option>`).join(''), seq = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+  $('dd').innerHTML = opt(seq(31, i => i + 1), 'اليوم'); $('mm').innerHTML = opt(seq(12, i => i + 1), 'الشهر'); $('yy').innerHTML = opt(seq(41, i => now.getFullYear() - i), 'السنة');
+  $('tests').innerHTML = '<tr><th>الاختبار</th><th>الأسرة</th><th>المدرسة</th></tr>' + T.map(([k, n]) => `<tr><td>${n}</td>${['family', 'school'].map(r => `<td><label><input type="checkbox" data-t="${r}|${k}" aria-label="${n} - ${WHO[r]}"></label></td>`).join('')}</tr>`).join('');
+  const boxes = [...document.querySelectorAll('[data-t]')];
+  function clear() { $('form').reset(); $('age').textContent = ''; }
+  function dob() { const d = +$('dd').value, m = +$('mm').value, y = +$('yy').value; if (!d || !m || !y) return null; const x = new Date(y, m - 1, d); return x.getDate() === d && x <= new Date() ? { iso: `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`, d, m, y } : false; }
+  function age() { const b = dob(); if (!b) { $('age').textContent = b === false ? '⚠️ التاريخ غير صحيح' : ''; return; } const n = new Date(); let k = (n.getFullYear() - b.y) * 12 + n.getMonth() + 1 - b.m - (n.getDate() < b.d ? 1 : 0); $('age').textContent = `العمر الآن: ${Math.floor(k / 12)} سنة و${k % 12} شهر`; }
+  ['dd', 'mm', 'yy'].forEach(i => $(i).onchange = age);
+
+  $('form').onsubmit = async ev => {
+    ev.preventDefault(); const name = $('name').value.trim().replace(/\s+/g, ' '), b = dob(), pick = r => boxes.filter(c => c.checked && c.dataset.t.startsWith(r + '|')).map(c => c.dataset.t.split('|')[1]), sides = [['family', pick('family')], ['school', pick('school')]].filter(x => x[1].length);
+    if (name.split(' ').length < 2) return say('msg', 'اكتب اسم الطفل (اسمين على الأقل)', 'e'); if (!$('gender').value) return say('msg', 'اختر النوع', 'e'); if (!b) return say('msg', 'راجع تاريخ الميلاد', 'e'); if (!sides.length) return say('msg', 'اختر اختبارًا واحدًا على الأقل', 'e');
+    $('go').disabled = true; say('msg', 'جارٍ إنشاء الرابط...');
+    try {
+      const id = hex(), t = new Date(), links = {}, w = [];
+      sides.forEach(([r, tests]) => { links[r] = hex(); w.push(wr('invites/' + links[r], { first: name.split(' ')[0], rater: r, tests, caseId: id, active: true, expires: new Date(t.getTime() + DAYS * 864e5), createdAt: t })); });
+      w.unshift(wr('cases/' + id, { name, gender: $('gender').value, dob: b.iso, school: $('school').value.trim(), grade: $('grade').value.trim(), family: links.family || '', school2: links.school || '', createdAt: t }));
+      await call(DOCS + ':commit', { writes: w }, await token()); fresh = id; clear(); $('find').value = ''; say('msg', '✅ تم إنشاء الرابط، أرسله من القائمة بالأسفل', 'k'); await list(); const n = document.querySelector('.new'); if (n) n.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    } catch (e) { say('msg', e.message, 'e'); } finally { $('go').disabled = false; }
+  };
+  async function list() {
+    try {
+      if (!rows.length) $('list').innerHTML = '<div class="g">جارٍ التحميل...</div>';
+      rows = (await call(DOCS + ':runQuery', { structuredQuery: { from: [{ collectionId: 'cases' }], orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'DESCENDING' }], limit: 60 } }, await token())).filter(r => r.document).map(r => Object.assign({ id: r.document.name.split('/').pop() }, obj(r.document.fields)));
+      inv = await many(rows.flatMap(c => [c.family, c.school2]).filter(Boolean).map(t => 'invites/' + t));
+      done = await many(Object.entries(inv).flatMap(([p, x]) => x.tests.map(t => 'done/' + p.split('/')[1] + '_' + t))); draw();
+    } catch (e) { $('list').innerHTML = `<div class="msg e">${esc(e.message)}</div>`; }
+  }
+  function draw() {
+    const q = $('find').value.trim(), show = rows.filter(c => !q || c.name.includes(q));
+    $('list').innerHTML = show.map(c => `<div class="kid${c.id === fresh ? ' new' : ''}"><b>${esc(c.name)}</b> <span class="g">${new Date(c.createdAt).toLocaleDateString('ar-EG')}</span>${[['family', c.family], ['school', c.school2]].map(([r, t]) => {
+      const x = t && inv['invites/' + t]; if (!x) return ''; const s = x.tests.map(k => [T.find(z => z[0] === k)[1], !!done['done/' + t + '_' + k]]), dead = !x.active || new Date(x.expires) < new Date();
+      return `<div class="side"><b>${WHO[r]}</b><div class="st">${s.map(([n, ok]) => `<span class="${ok ? 'k' : 'w'}">${ok ? '✅' : '⏳'} ${n}</span>`).join('')}</div>${s.every(y => y[1]) ? '<span class="k">وصلت كل الإجابات</span>' : dead ? '<span class="e">الرابط مقفول</span>' : `<div class="act"><button class="sm wa" data-wa="${t}">إرسال واتساب</button><button class="sm" data-cp="${t}">نسخ الرابط</button><button class="sm" data-off="${t}">قفل</button></div>`}</div>`; }).join('')}</div>`).join('') || `<div class="g">${q ? 'لا يوجد طفل بهذا الاسم.' : 'لم تُنشأ روابط بعد.'}</div>`;
+  }
+  const text = t => { const x = inv['invites/' + t]; return `السلام عليكم،\nبرجاء ${x.rater === 'school' ? 'التكرم بالإجابة عن الأسئلة الخاصة بـ(' + x.first + ') من واقع ملاحظتكم في المدرسة، من خلال هذا الرابط' : 'الإجابة عن الأسئلة الخاصة بـ(' + x.first + ') من خلال هذا الرابط'}:\n${BASE + t}\n\nمع تحيات مركز أي كان`; };
+  $('list').onclick = async ev => {
+    const b = ev.target.closest('button'); if (!b) return; const { wa, cp, off } = b.dataset;
+    if (wa) window.open('https://wa.me/?text=' + encodeURIComponent(text(wa)), '_blank', 'noopener');
+    if (cp) { try { await navigator.clipboard.writeText(BASE + cp); } catch (e) { const a = document.createElement('textarea'); a.value = BASE + cp; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } b.textContent = '✔ تم النسخ'; setTimeout(() => { b.textContent = 'نسخ الرابط'; }, 1500); }
+    if (off && confirm('قفل هذا الرابط؟ لن يستطيع أحد الإرسال منه بعد ذلك.')) { try { await call(DOCS + ':commit', { writes: [wr('invites/' + off, { active: false }, { updateMask: { fieldPaths: ['active'] }, currentDocument: { exists: true } })] }, await token()); await list(); } catch (e) { say('msg', e.message, 'e'); } }
+  };
+  $('find').oninput = draw; $('ref').onclick = list; $('out').onclick = logout;
+  $('login').onsubmit = async ev => {
+    ev.preventDefault(); $('in').disabled = true; say('lMsg', 'جارٍ الدخول...');
+    try { const j = await call('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + KEY, { email: $('mail').value.trim(), password: $('pass').value, returnSecureToken: true }); tok = j.idToken; exp = Date.now() + (+j.expiresIn - 120) * 1000; rt = j.refreshToken; if ($('keep').checked) st.set(rt); say('lMsg'); view(); list(); }
+    catch (e) { say('lMsg', /INVALID|NOT_FOUND|MISSING/.test(e.message) ? 'الإيميل أو كلمة المرور غير صحيحة' : /TOO_MANY/.test(e.message) ? 'محاولات كثيرة، انتظر قليلًا ثم حاول' : e.message, 'e'); } finally { $('pass').value = ''; $('in').disabled = false; }
+  };
+  view(); if (rt) list();
+})();
+</script>
+</body>
+</html>
